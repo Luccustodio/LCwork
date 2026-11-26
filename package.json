@@ -1,0 +1,25 @@
+﻿{
+  "name": "lcwork",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LCwork - Sistema de gestão de pessoas, jornadas e desempenho da LC Solutions.",
+  "author": "LC Solutions",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=web",
+    "build:web": "npm run build --workspace=web",
+    "lint:web": "npm run lint --workspace=web",
+    "preview:web": "npm run preview --workspace=web"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.7"
+  },
+  "allowScripts": {
+    "protobufjs@7.6.6": true,
+    "@firebase/util@1.15.3": true
+  }
+}
