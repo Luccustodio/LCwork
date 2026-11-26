@@ -1,0 +1,1 @@
+﻿export { initializeCentralFirebase } from "./central";
