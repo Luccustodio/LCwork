@@ -1,3 +1,4 @@
+import FinanceiroGeral from "../../pages/admin/financeiro/FinanceiroGeral";
 import Licencas from "../../pages/admin/licencas/Licencas";
 import Unidades from "../../pages/admin/unidades/Unidades";
 import Empresas from "../../pages/admin/empresas/Empresas";
@@ -180,6 +181,8 @@ export default function AdminLayout({
             <Unidades />
           ) : pagina === "licencas" ? (
             <Licencas />
+          ) : pagina === "financeiro" ? (
+            <FinanceiroGeral />
           ) : pagina === "suporte" ? (
             <Suporte />
           ) : (

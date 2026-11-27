@@ -1,4 +1,5 @@
-﻿import type { Timestamp } from "firebase/firestore";
+import type { ComposicaoFinanceira } from "./composicaoFinanceira";
+import type { Timestamp } from "firebase/firestore";
 
 export type TipoLicenca =
   | "demonstracao"
@@ -30,6 +31,8 @@ export interface DadosLicenca {
   inicioVigencia: string;
   fimVigencia: string;
   renovacaoAutomatica: boolean;
+
+  composicaoFinanceira?: ComposicaoFinanceira;
 
   financeiro: {
     mensalidadeCentavos: number;

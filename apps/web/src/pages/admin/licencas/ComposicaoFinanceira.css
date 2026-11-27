@@ -1,0 +1,117 @@
+﻿.composicao-financeira {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.composicao-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.composicao-cabecalho h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.composicao-cabecalho small,
+.composicao-resumo small {
+  color: var(--admin-muted);
+}
+
+.composicao-item {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-bg);
+}
+
+.composicao-remover {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border: 1px solid var(--admin-border);
+  border-radius: 7px;
+  color: #dc2626;
+  background: transparent;
+  cursor: pointer;
+}
+
+.composicao-remover:hover {
+  background: rgba(220, 38, 38, 0.08);
+}
+
+.composicao-resumo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-bg);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.composicao-resumo h3 {
+  margin: 0;
+}
+
+.composicao-resumo dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.composicao-resumo dt {
+  color: var(--admin-muted);
+}
+
+.composicao-resumo dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.composicao-resultado {
+  padding-top: 16px;
+  border-top: 1px solid var(--admin-border);
+}
+
+.composicao-resultado h2 {
+  font-size: 28px;
+  margin: 8px 0;
+}
+
+.composicao-positivo {
+  color: #16a34a;
+}
+
+.composicao-negativo {
+  color: #dc2626;
+}
+
+@media (max-width: 600px) {
+  .composicao-cabecalho > button.empresa-secondary-button {
+    width: 100%;
+  }
+
+  .composicao-item {
+    padding: 12px;
+  }
+
+  .composicao-resumo {
+    padding: 12px;
+  }
+}

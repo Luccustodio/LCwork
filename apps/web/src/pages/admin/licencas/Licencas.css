@@ -208,3 +208,61 @@
     flex: 1;
   }
 }
+
+/* Destaque dos botoes de confirmacao */
+
+.empresa-form-footer .admin-primary-button {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border: 1px solid #2563eb;
+  min-height: 44px;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+  cursor: pointer;
+}
+
+.empresa-form-footer .admin-primary-button:hover:not(:disabled) {
+  background: #1d4ed8 !important;
+  border-color: #1d4ed8;
+}
+
+.empresa-form-footer .admin-primary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.empresa-form-footer .admin-primary-button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 3px;
+}
+
+.financeiro-perigo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  border: 1px solid #dc2626 !important;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.financeiro-perigo:hover:not(:disabled) {
+  background: #b91c1c !important;
+}
+
+.financeiro-perigo:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+

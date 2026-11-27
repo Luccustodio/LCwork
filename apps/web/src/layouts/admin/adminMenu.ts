@@ -1,8 +1,9 @@
-﻿import {
+import {
   LayoutDashboard,
   Building2,
   MapPin,
   KeyRound,
+  Wallet,
   Blocks,
   Headset,
   ShieldCheck,
@@ -32,6 +33,11 @@ export const adminMenu = [
     id: "licencas",
     titulo: "Licenças",
     icone: KeyRound
+  },
+  {
+    id: "financeiro",
+    titulo: "Financeiro",
+    icone: Wallet
   },
   {
     id: "modulos",

@@ -1,4 +1,17 @@
-﻿import { useState } from "react";
+import ComposicaoFinanceiraFormulario from "./ComposicaoFinanceiraFormulario";
+
+import {
+  composicaoLegada,
+  calcularComposicao
+} from "../../../types/composicaoFinanceira";
+
+import type {
+  ComposicaoFinanceira
+} from "../../../types/composicaoFinanceira";
+
+import { dataAtualBrasil } from "../../../types/cobranca";
+
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { X, Save, FileText, Wallet, Users } from "lucide-react";
 
@@ -7,8 +20,7 @@ import type { Empresa } from "../../../types/empresa";
 import {
   novaLicenca,
   tiposLicenca,
-  situacoesFinanceiras,
-  formatarMoeda
+  situacoesFinanceiras
 } from "../../../types/licenca";
 
 import type {
@@ -42,6 +54,12 @@ export default function LicencaFormulario({
       inicioVigencia: licenca.inicioVigencia,
       fimVigencia: licenca.fimVigencia,
       renovacaoAutomatica: licenca.renovacaoAutomatica,
+      composicaoFinanceira:
+        licenca.composicaoFinanceira ??
+        composicaoLegada(
+          licenca.financeiro.mensalidadeCentavos,
+          licenca.financeiro.descontoCentavos
+        ),
       financeiro: { ...licenca.financeiro },
       limites: { ...licenca.limites },
       observacoes: licenca.observacoes
@@ -82,6 +100,29 @@ export default function LicencaFormulario({
     }));
   }
 
+  const composicao = dados.composicaoFinanceira ??
+    composicaoLegada(
+      dados.financeiro.mensalidadeCentavos,
+      dados.financeiro.descontoCentavos
+    );
+
+  function atualizarComposicao(valor: ComposicaoFinanceira) {
+    const resumo = calcularComposicao(
+      valor,
+      dataAtualBrasil()
+    );
+
+    setDados(anterior => ({
+      ...anterior,
+      composicaoFinanceira: valor,
+      financeiro: {
+        ...anterior.financeiro,
+        mensalidadeCentavos: resumo.valorCobradoCentavos,
+        descontoCentavos: resumo.descontoCentavos
+      }
+    }));
+  }
+
   function limite(
     campo: "funcionarios" | "unidades",
     valor: number | null
@@ -101,7 +142,7 @@ export default function LicencaFormulario({
     setSalvando(true);
 
     try {
-      await salvarLicenca(dados, justificativa);
+      await salvarLicenca({ ...dados, composicaoFinanceira: composicao }, justificativa.trim() || "Alteração cadastral da licença");
       aoSalvar();
     } catch (error) {
       setErro(
@@ -114,9 +155,7 @@ export default function LicencaFormulario({
     }
   }
 
-  const mensalidadeLiquida =
-    dados.financeiro.mensalidadeCentavos -
-    dados.financeiro.descontoCentavos;
+
 
   return (
     <div className="empresa-form-overlay">
@@ -248,19 +287,11 @@ export default function LicencaFormulario({
           {aba === "financeiro" && (
             <div className="empresa-form-grid">
 
-              <label>
-                Mensalidade (R$)
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={dados.financeiro.mensalidadeCentavos / 100}
-                  onChange={e => financeiro(
-                    "mensalidadeCentavos",
-                    Math.round(Number(e.target.value) * 100)
-                  )}
-                />
-              </label>
+              <ComposicaoFinanceiraFormulario
+                composicao={composicao}
+                aoAlterar={atualizarComposicao}
+                desabilitado={salvando}
+              />
 
               <label>
                 Implantação (R$)
@@ -276,19 +307,7 @@ export default function LicencaFormulario({
                 />
               </label>
 
-              <label>
-                Desconto mensal (R$)
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={dados.financeiro.descontoCentavos / 100}
-                  onChange={e => financeiro(
-                    "descontoCentavos",
-                    Math.round(Number(e.target.value) * 100)
-                  )}
-                />
-              </label>
+              
 
               <label>
                 Dia do vencimento
@@ -323,14 +342,7 @@ export default function LicencaFormulario({
                 </select>
               </label>
 
-              <div className="licenca-resumo empresa-full">
-                <small>Mensalidade líquida contratada</small>
-                <h2>{formatarMoeda(mensalidadeLiquida)}</h2>
-                <p>
-                  Receita anual estimada:
-                  {" "}{formatarMoeda(mensalidadeLiquida * 12)}
-                </p>
-              </div>
+              
 
               <div className="empresa-info empresa-full">
                 A situação financeira não suspende
@@ -413,14 +425,13 @@ export default function LicencaFormulario({
 
           <div className="empresa-form-grid licenca-justificativa">
             <label className="empresa-full">
-              Justificativa *
+              Justificativa (opcional)
               <textarea
                 rows={3}
-                required
                 maxLength={2000}
                 value={justificativa}
                 onChange={e => setJustificativa(e.target.value)}
-                placeholder="Informe o motivo do cadastro ou alteração."
+                placeholder="Informe detalhes adicionais, se necessário."
               />
               <small>
                 Esta informação será registrada no histórico.
@@ -450,7 +461,7 @@ export default function LicencaFormulario({
             disabled={salvando}
           >
             <Save size={17} />
-            {salvando ? "Salvando..." : "Salvar licença"}
+            {salvando ? "Salvando..." : licenca ? "Salvar alterações" : "Salvar licença"}
           </button>
         </footer>
       </form>

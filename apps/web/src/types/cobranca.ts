@@ -1,3 +1,4 @@
+﻿import type { calcularMensalidade } from "../services/calculoMensalidade";
 import type { Timestamp } from "firebase/firestore";
 
 export type TipoCobranca =
@@ -57,6 +58,7 @@ export interface DadosCobranca {
 }
 
 export interface Cobranca extends DadosCobranca {
+  composicaoEmissao?: ReturnType<typeof calcularMensalidade>;
   id: string;
   valorLiquidoCentavos: number;
   valorPagoCentavos: number;
@@ -177,4 +179,5 @@ export interface ControleEstorno {
   atualizadoEm: Timestamp;
   atualizadoPor: string;
 }
+
 

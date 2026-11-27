@@ -1,9 +1,18 @@
+﻿import { calcularMensalidade } from "./calculoMensalidade";
+import type { Licenca } from "../types/licenca";
+
+import {
+  registrarEstorno,
+  consultarControleEstorno
+} from "./estornos";
+
 import {
   collection,
   doc,
   getDocsFromServer,
   query,
   orderBy,
+  where,
   limit,
   startAfter,
   runTransaction,
@@ -119,10 +128,13 @@ export async function criarCobranca(
   }
 
   const referencia = cobrancasRef(dados.empresaCodigo);
+  const cobrancaRef = doc(referencia);
 
-  const cobrancaRef = dados.tipo === "mensalidade"
-    ? doc(referencia, `mensalidade-${dados.competencia}`)
-    : doc(referencia);
+  const chave = dados.tipo === "mensalidade"
+    ? `mensalidade-${dados.competencia}`
+    : dados.tipo === "implantacao"
+      ? "implantacao"
+      : null;
 
   const licencaRef = doc(
     centralDb,
@@ -130,23 +142,90 @@ export async function criarCobranca(
     dados.empresaCodigo
   );
 
-  const valorLiquido =
-    dados.valorOriginalCentavos - dados.descontoCentavos;
+  const controleRef = chave
+    ? doc(collection(licencaRef, "controleCobrancas"), chave)
+    : null;
+
+  if (dados.tipo === "implantacao") {
+    const implantacoes = await consultarImplantacoes(
+      dados.empresaCodigo
+    );
+
+    if (implantacoes.some(item => !item.cancelada)) {
+      throw new Error(
+        "Esta empresa ja possui uma cobranca de implantacao ativa."
+      );
+    }
+  }
 
   await runTransaction(centralDb, async transacao => {
     const licenca = await transacao.get(licencaRef);
-    const existente = await transacao.get(cobrancaRef);
 
     if (!licenca.exists()) {
-      throw new Error("A empresa não possui licença cadastrada.");
+      throw new Error("A empresa nao possui licenca cadastrada.");
     }
 
-    if (existente.exists()) {
-      throw new Error("Já existe uma mensalidade para esta competência.");
+    const composicaoEmissao = dados.tipo === "mensalidade"
+      ? calcularMensalidade(
+          licenca.data() as Licenca,
+          dados.vencimento
+        )
+      : null;
+
+    if (composicaoEmissao) {
+      if (
+        !composicaoEmissao.valido ||
+        !valorValido(composicaoEmissao.valorOriginalCentavos) ||
+        !valorValido(composicaoEmissao.descontoCentavos) ||
+        !valorValido(composicaoEmissao.valorLiquidoCentavos)
+      ) {
+        throw new Error(
+          "Os descontos vigentes superam a mensalidade ou possuem valores invalidos."
+        );
+      }
+
+      if (
+        dados.valorOriginalCentavos !== composicaoEmissao.valorOriginalCentavos ||
+        dados.descontoCentavos !== composicaoEmissao.descontoCentavos
+      ) {
+        throw new Error(
+          "Os valores contratuais foram alterados. Atualize a licenca antes de emitir."
+        );
+      }
+    }
+
+    const valorLiquido =
+      dados.valorOriginalCentavos - dados.descontoCentavos;
+
+    if (controleRef && chave) {
+      const controle = await transacao.get(controleRef);
+
+      const anteriorId = controle.exists()
+        ? String(controle.data().cobrancaId)
+        : chave;
+
+      const anterior = await transacao.get(
+        doc(referencia, anteriorId)
+      );
+
+      if (anterior.exists() && !anterior.data().cancelada) {
+        throw new Error(
+          "Ja existe uma cobranca ativa para este lancamento."
+        );
+      }
+
+      transacao.set(controleRef, {
+        chave,
+        empresaCodigo: dados.empresaCodigo,
+        cobrancaId: cobrancaRef.id,
+        atualizadoEm: serverTimestamp(),
+        atualizadoPor: usuario.uid
+      });
     }
 
     transacao.set(cobrancaRef, {
       ...dados,
+      ...(composicaoEmissao ? { composicaoEmissao } : {}),
       descricao: dados.descricao.trim(),
       observacoes: dados.observacoes.trim(),
       id: cobrancaRef.id,
@@ -322,3 +401,120 @@ export async function cancelarCobranca(
     });
   });
 }
+
+
+export async function consultarImplantacoes(
+  empresaCodigo: string
+): Promise<Cobranca[]> {
+  usuarioAtual();
+
+  const consulta = query(
+    cobrancasRef(empresaCodigo),
+    where("tipo", "==", "implantacao"), where("cancelada", "==", false), limit(1)
+  );
+
+  const resultado = await getDocsFromServer(consulta);
+
+  return resultado.docs.map(documento => ({
+    ...documento.data(),
+    id: documento.id
+  } as Cobranca));
+}
+
+export async function excluirCobranca(
+  empresaCodigo: string,
+  cobrancaId: string,
+  motivo: string,
+  valorPagoEsperado: number
+) {
+  usuarioAtual();
+
+  const justificativa = motivo.trim();
+
+  if (!justificativa || justificativa.length > 2000) {
+    throw new Error("Informe uma justificativa valida.");
+  }
+
+  const pendentes: {
+    pagamentoId: string;
+    valorCentavos: number;
+  }[] = [];
+
+  if (valorPagoEsperado > 0) {
+    let cursor: QueryDocumentSnapshot<DocumentData> | undefined;
+
+    do {
+      const pagina = await listarPagamentos(
+        empresaCodigo,
+        cobrancaId,
+        cursor
+      );
+
+      for (const pagamento of pagina.pagamentos) {
+        const estornado = await consultarControleEstorno(
+          empresaCodigo,
+          cobrancaId,
+          pagamento.id
+        );
+
+        const restante = pagamento.valorCentavos - estornado;
+
+        if (restante > 0) {
+          pendentes.push({
+            pagamentoId: pagamento.id,
+            valorCentavos: restante
+          });
+        }
+      }
+
+      cursor = pagina.possuiMais ? pagina.cursor : undefined;
+
+    } while (cursor);
+
+    const total = pendentes.reduce(
+      (soma, item) => soma + item.valorCentavos,
+      0
+    );
+
+    if (total !== valorPagoEsperado) {
+      throw new Error(
+        "Os recebimentos foram alterados. Atualize a pagina antes de excluir."
+      );
+    }
+  }
+
+  let estornosRealizados = 0;
+
+  try {
+    for (const item of pendentes) {
+      await registrarEstorno(
+        empresaCodigo,
+        cobrancaId,
+        item.pagamentoId,
+        {
+          valorCentavos: item.valorCentavos,
+          justificativa
+        }
+      );
+
+      estornosRealizados++;
+    }
+
+    await cancelarCobranca(
+      empresaCodigo,
+      cobrancaId,
+      justificativa
+    );
+
+  } catch (error) {
+    if (estornosRealizados > 0) {
+      throw new Error(
+        "Exclusao incompleta. Alguns estornos foram registrados. " +
+        "Feche esta janela, atualize a lista e confira o historico antes de tentar novamente.", { cause: error }
+      );
+    }
+
+    throw error;
+  }
+}
+

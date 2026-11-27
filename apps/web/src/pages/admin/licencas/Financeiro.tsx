@@ -1,7 +1,8 @@
+﻿import { calcularMensalidade } from "../../../services/calculoMensalidade";
 import HistoricoFinanceiro from "./HistoricoFinanceiro";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Plus, RefreshCw, Wallet, X } from "lucide-react";
+import { Plus, RefreshCw, Wallet, X, Trash2 } from "lucide-react";
 
 import type {
   DocumentData,
@@ -32,7 +33,7 @@ import {
   listarCobrancas,
   criarCobranca,
   registrarPagamento,
-  cancelarCobranca
+  excluirCobranca
 } from "../../../services/cobrancas";
 
 import "./Financeiro.css";
@@ -49,10 +50,28 @@ function dataFormatada(data: string) {
   return data.split("-").reverse().join("/");
 }
 
+function aplicarMensalidade(
+  dados: DadosCobranca,
+  licenca: Licenca
+): DadosCobranca {
+  if (dados.tipo !== "mensalidade") return dados;
+
+  const resumo = calcularMensalidade(
+    licenca,
+    dados.vencimento
+  );
+
+  return {
+    ...dados,
+    valorOriginalCentavos: resumo.valorOriginalCentavos,
+    descontoCentavos: resumo.descontoCentavos
+  };
+}
+
 function dadosIniciais(licenca: Licenca): DadosCobranca {
   const competencia = dataAtualBrasil().slice(0, 7);
 
-  return {
+  return aplicarMensalidade({
     empresaCodigo: licenca.empresaCodigo,
     tipo: "mensalidade",
     competencia,
@@ -61,10 +80,10 @@ function dadosIniciais(licenca: Licenca): DadosCobranca {
       competencia,
       licenca.financeiro.diaVencimento
     ),
-    valorOriginalCentavos: licenca.financeiro.mensalidadeCentavos,
-    descontoCentavos: licenca.financeiro.descontoCentavos,
+    valorOriginalCentavos: 0,
+    descontoCentavos: 0,
     observacoes: ""
-  };
+  }, licenca);
 }
 
 export default function Financeiro({ licenca }: { licenca: Licenca }) {
@@ -208,21 +227,17 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
     }
   }
   function alterarTipo(tipo: TipoCobranca) {
-    setDados(anterior => ({
+    setDados(anterior => aplicarMensalidade({
       ...anterior,
       tipo,
       descricao: tipo === "mensalidade"
         ? "Mensalidade " + anterior.competencia
         : tiposCobranca[tipo],
-      valorOriginalCentavos: tipo === "mensalidade"
-        ? licenca.financeiro.mensalidadeCentavos
-        : tipo === "implantacao"
-          ? licenca.financeiro.implantacaoCentavos
-          : 0,
-      descontoCentavos: tipo === "mensalidade"
-        ? licenca.financeiro.descontoCentavos
-        : 0
-    }));
+      valorOriginalCentavos: tipo === "implantacao"
+        ? licenca.financeiro.implantacaoCentavos
+        : 0,
+      descontoCentavos: 0
+    }, licenca));
   }
 
   function alterarCompetencia(competencia: string) {
@@ -230,7 +245,7 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
       return;
     }
 
-    setDados(anterior => ({
+    setDados(anterior => aplicarMensalidade({
       ...anterior,
       competencia,
       descricao: anterior.tipo === "mensalidade"
@@ -240,8 +255,19 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
         competencia,
         licenca.financeiro.diaVencimento
       )
-    }));
+    }, licenca));
   }
+
+  function alterarVencimento(vencimento: string) {
+    setDados(anterior => aplicarMensalidade({
+      ...anterior,
+      vencimento
+    }, licenca));
+  }
+
+  const resumoMensalidade = dados.tipo === "mensalidade"
+    ? calcularMensalidade(licenca, dados.vencimento)
+    : null;
 
   async function salvar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -264,12 +290,13 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
         );
         setMensagem("Pagamento registrado com sucesso.");
       } else if (modal === "cancelamento" && selecionada) {
-        await cancelarCobranca(
+        await excluirCobranca(
           empresaCodigo,
           selecionada.id,
-          motivo
+          motivo,
+          selecionada.valorPagoCentavos
         );
-        setMensagem("Cobrança cancelada com sucesso.");
+        setMensagem("Cobrança excluída com sucesso.");
       } else {
         throw new Error("Operação inválida.");
       }
@@ -302,7 +329,7 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
     .reduce((soma, c) => soma + c.saldoCentavos, 0);
 
   const filtradas = cobrancas.filter(c =>
-    filtro === "todos" || obterStatusCobranca(c) === filtro
+    (filtro === "todos" && !c.cancelada) || obterStatusCobranca(c) === filtro
   );
 
   const indicadores = [
@@ -433,13 +460,13 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
                           Histórico
                         </button>
 
-                        {!cobranca.cancelada && cobranca.valorPagoCentavos === 0 && (
+                        {!cobranca.cancelada && (
                           <button
                             className="financeiro-perigo"
                             disabled={carregando || salvando}
                             onClick={() => abrirCancelamento(cobranca)}
                           >
-                            Cancelar
+                            <Trash2 size={15} /> Excluir
                           </button>
                         )}
                       </div>
@@ -475,7 +502,7 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
                 {modal === "cobranca" && "Nova cobrança"}
                 {modal === "pagamento" && "Registrar pagamento"}
                 {modal === "historico" && "Histórico financeiro"}
-                {modal === "cancelamento" && "Cancelar cobrança"}
+                {modal === "cancelamento" && "Excluir cobrança"}
               </h2>
               <button
                 type="button"
@@ -534,7 +561,7 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
                           type="date"
                           required
                           value={dados.vencimento}
-                          onChange={e => setDados({ ...dados, vencimento: e.target.value })}
+                          onChange={e => alterarVencimento(e.target.value)}
                         />
                       </label>
 
@@ -546,6 +573,7 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
                           max="999999999.99"
                           step="0.01"
                           required
+                          readOnly={dados.tipo === "mensalidade"}
                           value={dados.valorOriginalCentavos / 100}
                           onChange={e => setDados({
                             ...dados,
@@ -561,6 +589,7 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
                           min="0"
                           step="0.01"
                           max={dados.valorOriginalCentavos / 100}
+                          readOnly={dados.tipo === "mensalidade"}
                           value={dados.descontoCentavos / 100}
                           onChange={e => setDados({
                             ...dados,
@@ -589,6 +618,53 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
                       </label>
                     </div>
                   </fieldset>
+                )}
+
+                {modal === "cobranca" && resumoMensalidade && (
+                  <div className="financeiro-composicao">
+                    <strong>Composição da mensalidade</strong>
+
+                    <small>
+                      Descontos calculados conforme o vencimento:
+                      {" "}{dataFormatada(dados.vencimento)}
+                    </small>
+
+                    <div className="financeiro-composicao-linha">
+                      <span>Valor contratual</span>
+                      <strong>
+                        {formatarMoeda(resumoMensalidade.valorOriginalCentavos)}
+                      </strong>
+                    </div>
+
+                    {resumoMensalidade.descontosAplicados.length === 0 && (
+                      <small>Nenhum desconto vigente nesta data.</small>
+                    )}
+
+                    {resumoMensalidade.descontosAplicados.map(item => (
+                      <div
+                        className="financeiro-composicao-linha financeiro-desconto"
+                        key={item.id}
+                      >
+                        <span>{item.descricao}</span>
+                        <strong>
+                          - {formatarMoeda(item.valorCalculadoCentavos)}
+                        </strong>
+                      </div>
+                    ))}
+
+                    <div className="financeiro-composicao-linha financeiro-composicao-total">
+                      <span>Total da mensalidade</span>
+                      <strong>
+                        {formatarMoeda(resumoMensalidade.valorLiquidoCentavos)}
+                      </strong>
+                    </div>
+
+                    {!resumoMensalidade.valido && (
+                      <div className="empresa-erro">
+                        Os descontos vigentes superam o valor contratual.
+                      </div>
+                    )}
+                  </div>
                 )}
 
                 {modal === "pagamento" && selecionada && (
@@ -687,8 +763,26 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
 
                 {modal === "cancelamento" && selecionada && (
                   <fieldset disabled={salvando} className="financeiro-fieldset">
+                    {selecionada.valorPagoCentavos > 0 && (
+                      <div className="empresa-info" style={{
+                        border: "1px solid #dc2626",
+                        marginBottom: 12
+                      }}>
+                        <strong>Atencao aos recebimentos</strong>
+                        <p>
+                          Valor registrado: {formatarMoeda(
+                            selecionada.valorPagoCentavos
+                          )}.
+                        </p>
+                        <p>
+                          A exclusao estornara os recebimentos no sistema.
+                          Nenhum dinheiro sera devolvido automaticamente.
+                        </p>
+                      </div>
+                    )}
+
                     <div className="empresa-info">
-                      Você está cancelando: {selecionada.descricao}.
+                      Você está excluindo: {selecionada.descricao}.
                       O registro permanecerá no histórico.
                     </div>
                     <div className="empresa-form-grid">
@@ -725,7 +819,7 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
                     {salvando
                       ? "Salvando..."
                       : modal === "cancelamento"
-                        ? "Confirmar cancelamento"
+                        ? "Confirmar exclusão"
                         : "Salvar"}
                   </button>
                 )}
@@ -737,3 +831,5 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
     </section>
   );
 }
+
+

@@ -211,3 +211,45 @@
   }
 }
 
+
+.financeiro-composicao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-bg);
+}
+
+.financeiro-composicao > small {
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+.financeiro-composicao-linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  font-size: 14px;
+}
+
+.financeiro-desconto {
+  color: #16a34a;
+}
+
+.financeiro-composicao-total {
+  padding-top: 14px;
+  border-top: 1px solid var(--admin-border);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.financeiro-fieldset input[readonly] {
+  opacity: .8;
+  cursor: default;
+  background: var(--admin-bg);
+}
+

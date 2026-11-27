@@ -1,4 +1,7 @@
-﻿import {
+import { validarComposicao } from "../types/composicaoFinanceira";
+import { dataAtualBrasil } from "../types/cobranca";
+
+import {
   doc,
   collection,
   getDocFromServer,
@@ -56,6 +59,22 @@ export async function salvarLicenca(
     dados.fimVigencia < dados.inicioVigencia
   ) {
     throw new Error("A data final não pode ser anterior à inicial.");
+  }
+
+  if (dados.composicaoFinanceira) {
+    const resumo = validarComposicao(
+      dados.composicaoFinanceira,
+      dataAtualBrasil()
+    );
+
+    dados = {
+      ...dados,
+      financeiro: {
+        ...dados.financeiro,
+        mensalidadeCentavos: resumo.valorCobradoCentavos,
+        descontoCentavos: resumo.descontoCentavos
+      }
+    };
   }
 
   const valores = [
