@@ -1,3 +1,4 @@
+import ControleAcesso from "./ControleAcesso";
 import Financeiro from "./Financeiro";
 import { useEffect, useState } from "react";
 import {
@@ -15,7 +16,7 @@ import type {
   QueryDocumentSnapshot
 } from "firebase/firestore";
 
-import type { Empresa } from "../../../types/empresa";
+import type { Empresa, StatusEmpresa } from "../../../types/empresa";
 import type { Licenca } from "../../../types/licenca";
 
 import { statusEmpresa } from "../../../types/empresa";
@@ -39,7 +40,13 @@ function formatarData(data: string) {
   return data.split("-").reverse().join("/");
 }
 
-function DetalhesLicenca({ empresa }: { empresa: Empresa }) {
+function DetalhesLicenca({
+  empresa,
+  aoAlterarStatus
+}: {
+  empresa: Empresa;
+  aoAlterarStatus: (status: StatusEmpresa) => void;
+}) {
   const [licenca, setLicenca] = useState<Licenca | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -259,19 +266,11 @@ function DetalhesLicenca({ empresa }: { empresa: Empresa }) {
 
           <Financeiro key={empresa.codigo} licenca={licenca} />
 
-          <section className="licenca-painel">
-            <h3>Controle de acesso</h3>
-            <p>
-              A suspensão e a reativação são realizadas
-              exclusivamente pela LC Solutions.
-            </p>
-            <div className="empresa-info">
-              Nenhum atraso financeiro bloqueia
-              automaticamente o sistema.
-              O gerenciamento de acesso será integrado
-              em uma próxima etapa.
-            </div>
-          </section>
+          <ControleAcesso
+            empresa={empresa}
+            licenca={licenca}
+            aoAlterar={aoAlterarStatus}
+          />
         </>
       )}
 
@@ -412,6 +411,13 @@ export default function Licencas() {
         <DetalhesLicenca
           key={empresa.codigo}
           empresa={empresa}
+          aoAlterarStatus={status => {
+            setEmpresas(anterior => anterior.map(item =>
+              item.codigo === empresa.codigo
+                ? { ...item, status }
+                : item
+            ));
+          }}
         />
       )}
 

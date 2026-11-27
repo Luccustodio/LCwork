@@ -1,0 +1,124 @@
+﻿.acesso-painel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.acesso-resumo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.acesso-resumo > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: var(--admin-bg);
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+}
+
+.acesso-resumo small {
+  color: var(--admin-muted);
+}
+
+.acesso-situacao {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+}
+
+.acesso-situacao > svg {
+  flex-shrink: 0;
+}
+
+.acesso-situacao.liberado > svg {
+  color: #16a34a;
+}
+
+.acesso-situacao.restrito > svg {
+  color: #f59e0b;
+}
+
+.acesso-situacao p {
+  color: var(--admin-muted);
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.acesso-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.acesso-perigo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  background: transparent;
+  color: #dc2626;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.acesso-perigo:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.08);
+}
+
+.acesso-perigo:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.acesso-transicao {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.acesso-historico {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.acesso-registro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-bg);
+  overflow-wrap: anywhere;
+}
+
+.acesso-registro small {
+  color: var(--admin-muted);
+}
+
+.acesso-registro p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 600px) {
+  .acesso-resumo {
+    grid-template-columns: 1fr;
+  }
+
+  .acesso-acoes > button {
+    width: 100%;
+  }
+}

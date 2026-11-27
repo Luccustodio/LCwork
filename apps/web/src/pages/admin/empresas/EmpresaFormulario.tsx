@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 
 import {
@@ -13,13 +13,13 @@ import {
 
 import {
   novaEmpresa,
+  statusEmpresa,
   modulosDisponiveis
 } from "../../../types/empresa";
 
 import type {
   DadosEmpresa,
-  Empresa,
-  StatusEmpresa
+  Empresa
 } from "../../../types/empresa";
 
 import { salvarEmpresa } from "../../../services/empresas";
@@ -243,30 +243,15 @@ export default function EmpresaFormulario({
 
                 <label>
                   Status
-                  <select
-                    value={dados.status}
-                    onChange={(e) =>
-                      atualizar(
-                        "status",
-                        e.target.value as StatusEmpresa
-                      )
-                    }
-                  >
-                    <option value="configuracao">
-                      Em configuração
-                    </option>
-                    <option value="demonstracao">
-                      Em demonstração
-                    </option>
-                    <option value="inativa">
-                      Inativa
-                    </option>
-                  </select>
+                  <input
+                    disabled
+                    value={statusEmpresa[dados.status]}
+                  />
                 </label>
 
                 <div className="empresa-info">
-                  A ativação definitiva será realizada após
-                  a validação da infraestrutura.
+                  O status de acesso é gerenciado exclusivamente
+                  na página de Licenças.
                 </div>
 
               </div>

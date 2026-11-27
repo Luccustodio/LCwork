@@ -1,4 +1,4 @@
-﻿import {
+import {
   collection,
   doc,
   getDocsFromServer,
@@ -86,6 +86,9 @@ export async function salvarEmpresa(
       ...dados,
       codigo,
       nomeFantasia: dados.nomeFantasia.trim(),
+      status: existente.exists()
+        ? (existente.data() as Empresa).status
+        : "configuracao",
       atualizadoEm: serverTimestamp(),
       atualizadoPor: usuario.uid
     };
