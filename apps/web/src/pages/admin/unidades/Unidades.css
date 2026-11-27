@@ -1,0 +1,140 @@
+﻿.unidade-seletor {
+  display: flex;
+  align-items: flex-end;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.unidade-seletor label {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  width: 100%;
+  max-width: 450px;
+}
+
+.unidade-seletor select,
+.unidade-horario input[type="time"] {
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  border-radius: 8px;
+  padding: 11px 14px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.unidade-acoes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.unidade-map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--admin-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.unidade-map-link:hover {
+  text-decoration: underline;
+}
+
+.unidade-raio-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.unidade-raio-preview svg {
+  width: 100%;
+  max-width: 320px;
+}
+
+.unidade-raio-preview strong {
+  font-size: 22px;
+  color: var(--admin-accent);
+}
+
+.unidade-raio-preview small {
+  color: var(--admin-muted);
+  text-align: center;
+}
+
+.unidade-horarios {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.unidade-horarios > p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--admin-muted);
+}
+
+.unidade-horario {
+  display: grid;
+  grid-template-columns: 1fr 120px 25px 120px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.unidade-dia {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+}
+
+.unidade-dia input {
+  width: 16px;
+  height: 16px;
+  accent-color: #2563eb;
+}
+
+.unidade-horario input:disabled {
+  opacity: 0.4;
+}
+
+.unidade-horario > span {
+  text-align: center;
+  color: var(--admin-muted);
+}
+
+@media (max-width: 650px) {
+  .unidade-horario {
+    grid-template-columns: minmax(0, 1fr) 25px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .unidade-dia {
+    grid-column: 1 / -1;
+    margin-bottom: 4px;
+  }
+
+  .unidade-horario input[type="time"] {
+    width: 100%;
+    min-width: 0;
+    padding: 8px;
+  }
+
+  .unidade-acoes {
+    gap: 8px;
+  }
+}

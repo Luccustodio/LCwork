@@ -1,0 +1,354 @@
+﻿.empresa-form-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #071421a6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  backdrop-filter: blur(3px);
+}
+
+.empresa-form-modal {
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  width: 100%;
+  max-width: 850px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  border: 1px solid var(--admin-border);
+  border-radius: 15px;
+  box-shadow: 0 20px 70px #0003;
+}
+
+.empresa-form-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px;
+}
+
+.empresa-form-header h2 {
+  margin: 7px 0 0;
+  font-size: 24px;
+}
+
+.empresa-form-tabs {
+  display: flex;
+  overflow-x: auto;
+  padding: 0 24px;
+  gap: 6px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.empresa-form-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 14px 10px;
+  background: transparent;
+  color: var(--admin-muted);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.empresa-form-tabs button.active {
+  border-bottom-color: var(--admin-accent);
+  color: var(--admin-accent);
+  font-weight: 600;
+}
+
+.empresa-form-body {
+  padding: 26px;
+  min-height: 320px;
+}
+
+.empresa-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.empresa-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.empresa-form-grid input,
+.empresa-form-grid select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.empresa-form-grid input:focus,
+.empresa-form-grid select:focus {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 1px;
+}
+
+.empresa-form-grid input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.empresa-form-grid small {
+  color: var(--admin-muted);
+  font-weight: 400;
+  font-size: 11px;
+}
+
+.empresa-full {
+  grid-column: 1 / -1;
+}
+
+.empresa-info {
+  padding: 14px;
+  background: var(--admin-icon-bg);
+  color: var(--admin-text);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  align-self: center;
+}
+
+.empresa-form-grid input[type="color"] {
+  height: 52px;
+  cursor: pointer;
+}
+
+.empresa-brand-preview {
+  color: white;
+  padding: 28px;
+  border-radius: 12px;
+}
+
+.empresa-brand-preview h2 {
+  margin: 0 0 8px;
+}
+
+.empresa-brand-preview p {
+  font-size: 14px;
+}
+
+.empresa-brand-preview div {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.empresa-modulos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.empresa-modulos p {
+  color: var(--admin-muted);
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+
+.empresa-modulo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.empresa-modulo input {
+  width: 17px;
+  height: 17px;
+  accent-color: #2563eb;
+}
+
+.empresa-form-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 20px 26px;
+  border-top: 1px solid var(--admin-border);
+}
+
+.empresa-secondary-button {
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  border-radius: 8px;
+  padding: 11px 18px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.empresa-form-modal button:disabled,
+.empresa-secondary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.empresa-erro,
+.empresa-sucesso {
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.empresa-erro {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.empresa-form-body .empresa-erro {
+  margin-top: 20px;
+}
+
+.empresa-sucesso {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.empresa-table-wrapper {
+  overflow-x: auto;
+}
+
+.empresa-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.empresa-table th {
+  background: var(--admin-bg);
+  color: var(--admin-muted);
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 15px;
+}
+
+.empresa-table td {
+  border-bottom: 1px solid var(--admin-border);
+  padding: 16px 15px;
+}
+
+.empresa-table-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.empresa-avatar {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  color: white;
+  flex-shrink: 0;
+}
+
+.empresa-table-name strong,
+.empresa-table-name small {
+  display: block;
+}
+
+.empresa-table-name small {
+  color: var(--admin-muted);
+  margin-top: 5px;
+}
+
+.empresa-status {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.status-configuracao {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-demonstracao {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-ativa {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-suspensa {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.status-inativa {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.empresa-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 20px;
+}
+
+.empresa-pagination small {
+  color: var(--admin-muted);
+}
+
+@media (max-width: 650px) {
+  .empresa-form-overlay {
+    padding: 10px;
+  }
+
+  .empresa-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .empresa-form-header,
+  .empresa-form-body {
+    padding: 18px;
+  }
+
+  .empresa-form-tabs {
+    padding: 0 12px;
+  }
+
+  .empresa-form-footer {
+    padding: 16px;
+  }
+
+  .empresa-form-footer button {
+    flex: 1;
+  }
+}
