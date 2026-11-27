@@ -1,0 +1,149 @@
+﻿.financeiro-painel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.financeiro-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.financeiro-barra select {
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+}
+
+.financeiro-aviso {
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+.financeiro-tipo {
+  display: block;
+  color: var(--admin-muted);
+  margin-top: 5px;
+}
+
+.financeiro-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.financeiro-acoes button {
+  background: var(--admin-icon-bg);
+  color: var(--admin-accent);
+  border: 1px solid var(--admin-border);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.financeiro-acoes button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.financeiro-acoes .financeiro-perigo {
+  color: #dc2626;
+}
+
+.financeiro-status {
+  display: inline-flex;
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.financeiro-paga,
+.financeiro-isenta {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.financeiro-parcial,
+.financeiro-pendente {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.financeiro-atrasada {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.financeiro-cancelada {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.financeiro-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.financeiro-painel textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 90px;
+  resize: vertical;
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  padding: 12px;
+  font: inherit;
+}
+
+.financeiro-historico {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.financeiro-pagamento {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.financeiro-pagamento strong {
+  color: var(--admin-accent);
+  font-size: 18px;
+}
+
+.financeiro-pagamento small {
+  color: var(--admin-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .financeiro-barra {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .financeiro-barra select {
+    width: 100%;
+  }
+}

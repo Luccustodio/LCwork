@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from "react";
+import Financeiro from "./Financeiro";
+import { useEffect, useState } from "react";
 import {
   KeyRound,
   Wallet,
@@ -255,6 +256,8 @@ function DetalhesLicenca({ empresa }: { empresa: Empresa }) {
             </section>
 
           </div>
+
+          <Financeiro key={empresa.codigo} licenca={licenca} />
 
           <section className="licenca-painel">
             <h3>Controle de acesso</h3>
