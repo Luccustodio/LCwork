@@ -147,3 +147,67 @@
     width: 100%;
   }
 }
+
+.financeiro-resumo-historico {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.financeiro-resumo-historico > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-bg);
+}
+
+.financeiro-resumo-historico small {
+  color: var(--admin-muted);
+}
+
+.financeiro-resumo-historico strong {
+  font-size: 20px;
+  color: var(--admin-text);
+}
+
+.financeiro-movimento-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.financeiro-estorno-texto {
+  color: #dc2626;
+}
+
+.financeiro-historico .financeiro-acoes button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.financeiro-historico .empresa-form-tabs {
+  margin: 8px 0;
+}
+
+.financeiro-historico .financeiro-pagamento {
+  overflow-wrap: anywhere;
+}
+
+.financeiro-historico .financeiro-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 480px) {
+  .financeiro-resumo-historico {
+    grid-template-columns: 1fr;
+  }
+}
+

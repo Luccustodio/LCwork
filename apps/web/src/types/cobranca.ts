@@ -1,4 +1,4 @@
-﻿import type { Timestamp } from "firebase/firestore";
+import type { Timestamp } from "firebase/firestore";
 
 export type TipoCobranca =
   | "mensalidade"
@@ -61,6 +61,8 @@ export interface Cobranca extends DadosCobranca {
   valorLiquidoCentavos: number;
   valorPagoCentavos: number;
   saldoCentavos: number;
+  ultimaMovimentacaoId?: string;
+  ultimaMovimentacaoTipo?: "pagamento" | "estorno";
   cancelada: boolean;
   motivoCancelamento: string;
   canceladaEm?: Timestamp;
@@ -153,3 +155,26 @@ export function obterStatusCobranca(
 
   return "pendente";
 }
+
+export interface DadosEstorno {
+  valorCentavos: number;
+  justificativa: string;
+}
+
+export interface Estorno extends DadosEstorno {
+  id: string;
+  empresaCodigo: string;
+  cobrancaId: string;
+  pagamentoId: string;
+  criadoEm: Timestamp;
+  criadoPor: string;
+}
+
+export interface ControleEstorno {
+  pagamentoId: string;
+  totalEstornadoCentavos: number;
+  ultimoEstornoId: string;
+  atualizadoEm: Timestamp;
+  atualizadoPor: string;
+}
+

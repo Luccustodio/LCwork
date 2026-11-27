@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from "react";
+import HistoricoFinanceiro from "./HistoricoFinanceiro";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Plus, RefreshCw, Wallet, X } from "lucide-react";
 
@@ -23,7 +24,6 @@ import type {
   Cobranca,
   DadosCobranca,
   DadosPagamento,
-  Pagamento,
   TipoCobranca,
   FormaPagamento
 } from "../../../types/cobranca";
@@ -32,7 +32,6 @@ import {
   listarCobrancas,
   criarCobranca,
   registrarPagamento,
-  listarPagamentos,
   cancelarCobranca
 } from "../../../services/cobrancas";
 
@@ -98,14 +97,7 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
     observacoes: ""
   });
 
-  const [pagamentos, setPagamentos] = useState<Pagamento[]>([]);
   const [carregandoHistorico, setCarregandoHistorico] = useState(false);
-
-  const [cursorPagamento, setCursorPagamento] = useState<
-    QueryDocumentSnapshot<DocumentData> | undefined
-  >();
-
-  const [maisPagamentos, setMaisPagamentos] = useState(false);
 
   useEffect(() => {
     let cancelado = false;
@@ -190,60 +182,31 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
     setModal("cancelamento");
   }
 
-  async function abrirHistorico(cobranca: Cobranca) {
+  function abrirHistorico(cobranca: Cobranca) {
     setSelecionada(cobranca);
-    setPagamentos([]);
-    setCursorPagamento(undefined);
-    setMaisPagamentos(false);
     setErroModal("");
     setModal("historico");
-    setCarregandoHistorico(true);
-
-    try {
-      const resultado = await listarPagamentos(
-        empresaCodigo,
-        cobranca.id
-      );
-
-      setPagamentos(resultado.pagamentos);
-      setCursorPagamento(resultado.cursor);
-      setMaisPagamentos(resultado.possuiMais);
-    } catch (error) {
-      setErroModal(mensagemErro(error));
-    } finally {
-      setCarregandoHistorico(false);
-    }
   }
 
-  async function carregarMaisPagamentos() {
-    if (!selecionada || !cursorPagamento) return;
+  async function atualizarHistorico() {
+    if (!selecionada) return;
 
-    setCarregandoHistorico(true);
-    setErroModal("");
+    const resultado = await listarCobrancas(empresaCodigo);
 
-    try {
-      const resultado = await listarPagamentos(
-        empresaCodigo,
-        selecionada.id,
-        cursorPagamento
-      );
+    setCobrancas(resultado.cobrancas);
+    setCursor(resultado.cursor);
+    setPossuiMais(resultado.possuiMais);
 
-      setPagamentos(anterior => [
-        ...anterior,
-        ...resultado.pagamentos.filter(
-          item => !anterior.some(p => p.id === item.id)
-        )
-      ]);
+    const atualizada = resultado.cobrancas.find(
+      item => item.id === selecionada.id
+    );
 
-      setCursorPagamento(resultado.cursor);
-      setMaisPagamentos(resultado.possuiMais);
-    } catch (error) {
-      setErroModal(mensagemErro(error));
-    } finally {
-      setCarregandoHistorico(false);
+    if (atualizada) {
+      setSelecionada(atualizada);
+    } else {
+      setModal(null);
     }
   }
-
   function alterarTipo(tipo: TipoCobranca) {
     setDados(anterior => ({
       ...anterior,
@@ -511,7 +474,7 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
               <h2>
                 {modal === "cobranca" && "Nova cobrança"}
                 {modal === "pagamento" && "Registrar pagamento"}
-                {modal === "historico" && "Histórico de pagamentos"}
+                {modal === "historico" && "Histórico financeiro"}
                 {modal === "cancelamento" && "Cancelar cobrança"}
               </h2>
               <button
@@ -714,45 +677,12 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
                 )}
 
                 {modal === "historico" && selecionada && (
-                  <div className="financeiro-historico">
-                    <h3>{selecionada.descricao}</h3>
-
-                    {selecionada.cancelada && (
-                      <div className="empresa-info">
-                        Cancelada: {selecionada.motivoCancelamento}
-                      </div>
-                    )}
-
-                    <p>Total recebido: {formatarMoeda(selecionada.valorPagoCentavos)}</p>
-
-                    {carregandoHistorico && <p>Consultando pagamentos...</p>}
-
-                    {!carregandoHistorico && !erroModal && pagamentos.length === 0 && (
-                      <p>Nenhum pagamento registrado.</p>
-                    )}
-
-                    {pagamentos.map(item => (
-                      <div className="financeiro-pagamento" key={item.id}>
-                        <strong>{formatarMoeda(item.valorCentavos)}</strong>
-                        <span>
-                          {dataFormatada(item.dataPagamento)} - {formasPagamento[item.formaPagamento]}
-                        </span>
-                        <small>Referência: {item.referencia || "Não informada"}</small>
-                        <small>{item.observacoes}</small>
-                      </div>
-                    ))}
-
-                    {maisPagamentos && (
-                      <button
-                        type="button"
-                        className="empresa-secondary-button"
-                        disabled={carregandoHistorico}
-                        onClick={() => void carregarMaisPagamentos()}
-                      >
-                        Carregar mais pagamentos
-                      </button>
-                    )}
-                  </div>
+                  <HistoricoFinanceiro
+                    key={selecionada.id}
+                    cobranca={selecionada}
+                    aoAtualizar={atualizarHistorico}
+                    aoOcupar={setCarregandoHistorico}
+                  />
                 )}
 
                 {modal === "cancelamento" && selecionada && (

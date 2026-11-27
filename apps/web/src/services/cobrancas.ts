@@ -1,4 +1,4 @@
-﻿import {
+import {
   collection,
   doc,
   getDocsFromServer,
@@ -233,6 +233,8 @@ export async function registrarPagamento(
     transacao.update(cobrancaRef, {
       valorPagoCentavos: novoValorPago,
       saldoCentavos: novoSaldo,
+      ultimaMovimentacaoId: pagamentoRef.id,
+      ultimaMovimentacaoTipo: "pagamento",
       atualizadoEm: serverTimestamp(),
       atualizadoPor: usuario.uid
     });
