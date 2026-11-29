@@ -1,0 +1,958 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function superAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/administradoresLC/$(request.auth.uid))
+        && get(/databases/$(database)/documents/administradoresLC/$(request.auth.uid)).data.ativo == true
+        && get(/databases/$(database)/documents/administradoresLC/$(request.auth.uid)).data.perfil == "superadmin";
+    }
+
+    function empresaValida(codigo) {
+      let dados = request.resource.data;
+
+      return dados.codigo == codigo
+        && codigo.matches('^[A-Z0-9-]{3,30}$')
+        && dados.nomeFantasia is string
+        && dados.nomeFantasia.size() > 0
+        && dados.nomeFantasia.size() <= 150
+        && dados.status in [
+          "configuracao",
+          "demonstracao",
+          "ativa",
+          "suspensa",
+          "inativa"
+        ]
+        && dados.atualizadoPor == request.auth.uid
+        && dados.atualizadoEm == request.time;
+    }
+
+    // ADMINISTRADORES LC SOLUTIONS
+
+    match /administradoresLC/{uid} {
+      allow get: if request.auth != null
+        && request.auth.uid == uid
+        && resource.data.ativo == true
+        && resource.data.perfil == "superadmin";
+
+      allow list, create, update, delete: if false;
+    }
+
+    // EMPRESAS E CONTROLE DE ACESSO
+
+    match /empresas/{codigo} {
+
+      function caminhoEmpresa() {
+        return /databases/$(database)/documents/empresas/$(codigo);
+      }
+
+      function caminhoHistorico(id) {
+        return /databases/$(database)/documents/empresas/$(codigo)/historicoAcesso/$(id);
+      }
+
+      function transicaoValida(anterior, novo, acao) {
+        return (
+          acao == "demonstracao"
+          && anterior in ["configuracao", "inativa"]
+          && novo == "demonstracao"
+        ) || (
+          acao == "ativacao"
+          && anterior in [
+            "configuracao",
+            "demonstracao",
+            "inativa"
+          ]
+          && novo == "ativa"
+        ) || (
+          acao == "suspensao"
+          && anterior == "ativa"
+          && novo == "suspensa"
+        ) || (
+          acao == "reativacao"
+          && anterior == "suspensa"
+          && novo == "ativa"
+        ) || (
+          acao == "desativacao"
+          && anterior in [
+            "configuracao",
+            "demonstracao",
+            "ativa",
+            "suspensa"
+          ]
+          && novo == "inativa"
+        );
+      }
+
+      function licencaObrigatoria(novoStatus) {
+        return !(novoStatus in ["ativa", "demonstracao"])
+          || exists(/databases/$(database)/documents/licencas/$(codigo));
+      }
+
+      function edicaoCadastralValida() {
+        let dados = request.resource.data;
+
+        return dados.status == resource.data.status
+          && dados.diff(resource.data).affectedKeys().hasOnly([
+            "nomeFantasia",
+            "razaoSocial",
+            "cnpj",
+            "endereco",
+            "responsavel",
+            "email",
+            "telefone",
+            "identidade",
+            "modulos",
+            "firebase",
+            "atualizadoEm",
+            "atualizadoPor"
+          ]);
+      }
+
+      function alteracaoAcessoValida() {
+        let dados = request.resource.data;
+        let id = dados.ultimaAlteracaoAcessoId;
+        let caminho = caminhoHistorico(id);
+
+        return dados.diff(resource.data).affectedKeys().hasOnly([
+          "status",
+          "ultimaAlteracaoAcessoId",
+          "atualizadoEm",
+          "atualizadoPor"
+        ])
+          && id is string
+          && id.matches('^[A-Za-z0-9_-]{1,128}$')
+          && dados.status != resource.data.status
+          && licencaObrigatoria(dados.status)
+          && !exists(caminho)
+          && existsAfter(caminho)
+          && getAfter(caminho).data.id == id
+          && getAfter(caminho).data.empresaCodigo == codigo
+          && getAfter(caminho).data.statusAnterior == resource.data.status
+          && getAfter(caminho).data.statusNovo == dados.status
+          && getAfter(caminho).data.realizadoPor == request.auth.uid
+          && getAfter(caminho).data.realizadoEm == request.time
+          && transicaoValida(
+            resource.data.status,
+            dados.status,
+            getAfter(caminho).data.acao
+          );
+      }
+
+      allow get, list: if superAdmin();
+
+      allow create: if superAdmin()
+        && empresaValida(codigo)
+        && request.resource.data.keys().hasOnly([
+          "codigo",
+          "nomeFantasia",
+          "razaoSocial",
+          "cnpj",
+          "endereco",
+          "responsavel",
+          "email",
+          "telefone",
+          "status",
+          "identidade",
+          "modulos",
+          "firebase",
+          "criadoEm",
+          "criadoPor",
+          "atualizadoEm",
+          "atualizadoPor"
+        ])
+        && request.resource.data.status == "configuracao"
+        && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.criadoEm == request.time;
+
+      allow update: if superAdmin()
+        && empresaValida(codigo)
+        && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.criadoEm == resource.data.criadoEm
+        && (
+          edicaoCadastralValida()
+          || alteracaoAcessoValida()
+        );
+
+      allow delete: if false;
+
+      match /historicoAcesso/{registroId} {
+
+        function registroValido() {
+          let dados = request.resource.data;
+
+          return dados.keys().hasOnly([
+            "id",
+            "empresaCodigo",
+            "acao",
+            "statusAnterior",
+            "statusNovo",
+            "justificativa",
+            "realizadoPor",
+            "realizadoEm"
+          ])
+            && dados.id == registroId
+            && dados.empresaCodigo == codigo
+            && dados.justificativa is string
+            && dados.justificativa.size() > 0
+            && dados.justificativa.size() <= 2000
+            && dados.justificativa.matches('(?s).*\\S.*')
+            && dados.realizadoPor == request.auth.uid
+            && dados.realizadoEm == request.time
+            && transicaoValida(
+              dados.statusAnterior,
+              dados.statusNovo,
+              dados.acao
+            );
+        }
+
+        function empresaVinculada() {
+          let anterior = get(caminhoEmpresa()).data;
+          let posterior = getAfter(caminhoEmpresa()).data;
+          let dados = request.resource.data;
+
+          return anterior.status == dados.statusAnterior
+            && posterior.status == dados.statusNovo
+            && anterior.status != posterior.status
+            && posterior.ultimaAlteracaoAcessoId == registroId
+            && posterior.atualizadoPor == request.auth.uid
+            && posterior.atualizadoEm == request.time;
+        }
+
+        allow get, list: if superAdmin();
+
+        allow create: if superAdmin()
+          && registroValido()
+          && empresaVinculada();
+
+        allow update, delete: if false;
+      }
+    }
+
+    // UNIDADES
+
+    match /empresas/{empresaCodigo}/unidades/{unidadeCodigo} {
+
+      function unidadeValida() {
+        let dados = request.resource.data;
+
+        return exists(/databases/$(database)/documents/empresas/$(empresaCodigo))
+          && dados.empresaCodigo == empresaCodigo
+          && dados.codigo == unidadeCodigo
+          && unidadeCodigo.matches('^[A-Z0-9-]{2,30}$')
+          && dados.nome is string
+          && dados.nome.size() > 0
+          && dados.nome.size() <= 150
+          && dados.ativo is bool
+          && dados.localizacao is map
+          && dados.localizacao.latitude is number
+          && dados.localizacao.latitude >= -90
+          && dados.localizacao.latitude <= 90
+          && dados.localizacao.longitude is number
+          && dados.localizacao.longitude >= -180
+          && dados.localizacao.longitude <= 180
+          && dados.ponto.raioMetros is int
+          && dados.ponto.raioMetros >= 25
+          && dados.ponto.raioMetros <= 5000
+          && dados.atualizadoPor == request.auth.uid
+          && dados.atualizadoEm == request.time;
+      }
+
+      allow get, list: if superAdmin();
+
+      allow create: if superAdmin()
+        && unidadeValida()
+        && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.criadoEm == request.time;
+
+      allow update: if superAdmin()
+        && unidadeValida()
+        && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.criadoEm == resource.data.criadoEm;
+
+      allow delete: if false;
+    }
+
+    // LICENCAS
+
+    match /licencas/{empresaCodigo} {
+
+      function limiteValido(valor) {
+        return valor == null || (valor is int && valor > 0);
+      }
+
+      function valorValido(valor) {
+        return valor is int
+          && valor >= 0
+          && valor <= 99999999999;
+      }
+
+      // COMPOSICAO FINANCEIRA CONTRATUAL
+
+      function composicaoFinanceiraValida() {
+        let dados = request.resource.data;
+
+        return !("composicaoFinanceira" in dados)
+          || (
+            dados.composicaoFinanceira is map
+            && dados.composicaoFinanceira.keys().hasAll([
+              "versao",
+              "componentes",
+              "descontos"
+            ])
+            && dados.composicaoFinanceira.keys().hasOnly([
+              "versao",
+              "componentes",
+              "descontos"
+            ])
+            && dados.composicaoFinanceira.versao == 1
+            && dados.composicaoFinanceira.componentes is list
+            && dados.composicaoFinanceira.componentes.size() <= 100
+            && dados.composicaoFinanceira.descontos is list
+            && dados.composicaoFinanceira.descontos.size() <= 100
+          );
+      }
+
+      function licencaValida() {
+        let dados = request.resource.data;
+
+        return exists(/databases/$(database)/documents/empresas/$(empresaCodigo))
+          && dados.empresaCodigo == empresaCodigo
+          && dados.tipo in [
+            "demonstracao",
+            "cortesia",
+            "comercial"
+          ]
+          && dados.inicioVigencia is string
+          && dados.inicioVigencia.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && dados.fimVigencia is string
+          && (
+            dados.fimVigencia == "" ||
+            dados.fimVigencia.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          )
+          && dados.renovacaoAutomatica is bool
+          && composicaoFinanceiraValida()
+          && dados.financeiro is map
+          && valorValido(dados.financeiro.mensalidadeCentavos)
+          && valorValido(dados.financeiro.implantacaoCentavos)
+          && valorValido(dados.financeiro.descontoCentavos)
+          && dados.financeiro.descontoCentavos <= dados.financeiro.mensalidadeCentavos
+          && dados.financeiro.diaVencimento is int
+          && dados.financeiro.diaVencimento >= 1
+          && dados.financeiro.diaVencimento <= 31
+          && dados.financeiro.situacao in [
+            "emDia",
+            "emAtraso",
+            "isenta",
+            "emNegociacao"
+          ]
+          && dados.limites is map
+          && limiteValido(dados.limites.funcionarios)
+          && limiteValido(dados.limites.unidades)
+          && dados.observacoes is string
+          && dados.observacoes.size() <= 5000
+          && dados.atualizadoPor == request.auth.uid
+          && dados.atualizadoEm == request.time;
+      }
+
+      allow get, list: if superAdmin();
+
+      allow create: if superAdmin()
+        && licencaValida()
+        && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.criadoEm == request.time;
+
+      allow update: if superAdmin()
+        && licencaValida()
+        && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.criadoEm == resource.data.criadoEm;
+
+      allow delete: if false;
+
+      match /historico/{registroId} {
+
+        allow get, list: if superAdmin();
+
+        allow create: if superAdmin()
+          && request.resource.data.empresaCodigo == empresaCodigo
+          && request.resource.data.acao in ["criacao", "alteracao"]
+          && request.resource.data.justificativa is string
+          && request.resource.data.justificativa.size() > 0
+          && request.resource.data.justificativa.size() <= 2000
+          && request.resource.data.realizadoPor == request.auth.uid
+          && request.resource.data.realizadoEm == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // CONTROLE FINANCEIRO
+
+    match /licencas/{empresaCodigo}/cobrancas/{cobrancaId} {
+
+      function caminhoCobranca() {
+        return /databases/$(database)/documents/licencas/$(empresaCodigo)/cobrancas/$(cobrancaId);
+      }
+
+      function caminhoPagamento(id) {
+        return /databases/$(database)/documents/licencas/$(empresaCodigo)/cobrancas/$(cobrancaId)/pagamentos/$(id);
+      }
+
+      function caminhoEstorno(id) {
+        return /databases/$(database)/documents/licencas/$(empresaCodigo)/cobrancas/$(cobrancaId)/estornos/$(id);
+      }
+
+      function caminhoControle(id) {
+        return /databases/$(database)/documents/licencas/$(empresaCodigo)/cobrancas/$(cobrancaId)/controleEstornos/$(id);
+      }
+
+      function valorFinanceiroValido(valor) {
+        return valor is int
+          && valor >= 0
+          && valor <= 99999999999;
+      }
+
+      function dataFinanceiraValida(valor) {
+        return valor is string
+          && valor.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+      }
+
+      function idValido(id) {
+        return id is string
+          && id.matches('^[A-Za-z0-9_-]{1,128}$');
+      }
+
+      function totalEstornadoAnterior(pagamentoId) {
+        return exists(caminhoControle(pagamentoId))
+          ? get(caminhoControle(pagamentoId)).data.totalEstornadoCentavos
+          : 0;
+      }
+
+      // VINCULO ENTRE COBRANCA E CONTROLE DE EMISSAO
+
+      function emissaoVinculada() {
+        let dados = request.resource.data;
+
+        let chave = dados.tipo == "implantacao"
+          ? "implantacao"
+          : "mensalidade-" + dados.competencia;
+
+        let caminho = /databases/$(database)/documents/licencas/$(empresaCodigo)/controleCobrancas/$(chave);
+
+        return dados.tipo == "avulsa"
+          || (
+            existsAfter(caminho)
+            && getAfter(caminho).data.cobrancaId == cobrancaId
+            && getAfter(caminho).data.atualizadoEm == request.time
+            && getAfter(caminho).data.atualizadoPor == request.auth.uid
+            && (
+              !exists(caminho)
+              || get(caminho).data.cobrancaId != cobrancaId
+            )
+          );
+      }
+
+      // COMPOSICAO FINANCEIRA DA MENSALIDADE EMITIDA
+
+      function composicaoEmissaoValida() {
+        let dados = request.resource.data;
+
+        return dados.tipo != "mensalidade"
+          ? !("composicaoEmissao" in dados)
+          : (
+            "composicaoEmissao" in dados
+            && dados.composicaoEmissao is map
+            && dados.composicaoEmissao.keys().hasAll([
+              "versao",
+              "dataReferencia",
+              "componentes",
+              "descontosAplicados",
+              "valorOriginalCentavos",
+              "descontoCentavos",
+              "valorLiquidoCentavos",
+              "valorDiretoCentavos",
+              "custoEstimadoCentavos",
+              "resultadoEstimadoCentavos",
+              "valido"
+            ])
+            && dados.composicaoEmissao.keys().hasOnly([
+              "versao",
+              "dataReferencia",
+              "componentes",
+              "descontosAplicados",
+              "valorOriginalCentavos",
+              "descontoCentavos",
+              "valorLiquidoCentavos",
+              "valorDiretoCentavos",
+              "custoEstimadoCentavos",
+              "resultadoEstimadoCentavos",
+              "valido"
+            ])
+            && dados.composicaoEmissao.versao == 1
+            && dados.composicaoEmissao.dataReferencia == dados.vencimento
+            && dados.composicaoEmissao.componentes is list
+            && dados.composicaoEmissao.componentes.size() <= 100
+            && dados.composicaoEmissao.descontosAplicados is list
+            && dados.composicaoEmissao.descontosAplicados.size() <= 100
+            && dados.composicaoEmissao.valorOriginalCentavos ==
+              dados.valorOriginalCentavos
+            && dados.composicaoEmissao.descontoCentavos ==
+              dados.descontoCentavos
+            && dados.composicaoEmissao.valorLiquidoCentavos ==
+              dados.valorLiquidoCentavos
+            && valorFinanceiroValido(
+              dados.composicaoEmissao.valorDiretoCentavos
+            )
+            && valorFinanceiroValido(
+              dados.composicaoEmissao.custoEstimadoCentavos
+            )
+            && dados.composicaoEmissao.resultadoEstimadoCentavos is int
+            && dados.composicaoEmissao.resultadoEstimadoCentavos ==
+              dados.valorLiquidoCentavos -
+              dados.composicaoEmissao.custoEstimadoCentavos
+            && dados.composicaoEmissao.valido == true
+          );
+      }
+
+      function cobrancaValida() {
+        let dados = request.resource.data;
+
+        return dados.empresaCodigo == empresaCodigo
+          && dados.id == cobrancaId
+          && dados.tipo in [
+            "mensalidade",
+            "implantacao",
+            "avulsa"
+          ]
+          && dados.competencia is string
+          && dados.competencia.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+          && idValido(cobrancaId)
+          && dados.descricao is string
+          && dados.descricao.size() > 0
+          && dados.descricao.size() <= 300
+          && dataFinanceiraValida(dados.vencimento)
+          && valorFinanceiroValido(dados.valorOriginalCentavos)
+          && valorFinanceiroValido(dados.descontoCentavos)
+          && valorFinanceiroValido(dados.valorLiquidoCentavos)
+          && valorFinanceiroValido(dados.valorPagoCentavos)
+          && valorFinanceiroValido(dados.saldoCentavos)
+          && dados.descontoCentavos <= dados.valorOriginalCentavos
+          && dados.valorLiquidoCentavos ==
+            dados.valorOriginalCentavos - dados.descontoCentavos
+          && dados.valorPagoCentavos <= dados.valorLiquidoCentavos
+          && dados.saldoCentavos ==
+            dados.valorLiquidoCentavos - dados.valorPagoCentavos
+          && dados.cancelada is bool
+          && dados.motivoCancelamento is string
+          && dados.motivoCancelamento.size() <= 2000
+          && dados.observacoes is string
+          && dados.observacoes.size() <= 5000
+          && dados.atualizadoPor == request.auth.uid
+          && dados.atualizadoEm == request.time;
+      }
+
+      function movimentacaoValida() {
+        let dados = request.resource.data;
+
+        return dados.diff(resource.data).affectedKeys().hasOnly([
+          "valorPagoCentavos",
+          "saldoCentavos",
+          "ultimaMovimentacaoId",
+          "ultimaMovimentacaoTipo",
+          "atualizadoEm",
+          "atualizadoPor"
+        ])
+        && idValido(dados.ultimaMovimentacaoId)
+        && dados.ultimaMovimentacaoTipo in [
+          "pagamento",
+          "estorno"
+        ];
+      }
+
+      function aumentoPorPagamento() {
+        let dados = request.resource.data;
+        let id = dados.ultimaMovimentacaoId;
+        let pagamento = caminhoPagamento(id);
+
+        return dados.ultimaMovimentacaoTipo == "pagamento"
+          && !exists(pagamento)
+          && existsAfter(pagamento)
+          && getAfter(pagamento).data.criadoEm == request.time
+          && dados.valorPagoCentavos >
+            resource.data.valorPagoCentavos
+          && dados.valorPagoCentavos ==
+            resource.data.valorPagoCentavos
+            + getAfter(pagamento).data.valorCentavos;
+      }
+
+      function reducaoPorEstorno() {
+        let dados = request.resource.data;
+        let id = dados.ultimaMovimentacaoId;
+        let estorno = caminhoEstorno(id);
+
+        return dados.ultimaMovimentacaoTipo == "estorno"
+          && !exists(estorno)
+          && existsAfter(estorno)
+          && getAfter(estorno).data.criadoEm == request.time
+          && dados.valorPagoCentavos <
+            resource.data.valorPagoCentavos
+          && dados.valorPagoCentavos ==
+            resource.data.valorPagoCentavos
+            - getAfter(estorno).data.valorCentavos;
+      }
+
+      function cancelamentoValido() {
+        let dados = request.resource.data;
+
+        return dados.diff(resource.data).affectedKeys().hasOnly([
+          "cancelada",
+          "motivoCancelamento",
+          "canceladaEm",
+          "canceladaPor",
+          "atualizadoEm",
+          "atualizadoPor"
+        ])
+        && resource.data.valorPagoCentavos == 0
+        && dados.cancelada == true
+        && dados.motivoCancelamento.size() > 0
+        && dados.canceladaPor == request.auth.uid
+        && dados.canceladaEm == request.time;
+      }
+
+      function cobrancaVinculada(tipo, id, variacao) {
+        let anterior = get(caminhoCobranca()).data;
+        let posterior = getAfter(caminhoCobranca()).data;
+
+        return anterior.cancelada == false
+          && posterior.cancelada == false
+          && posterior.ultimaMovimentacaoTipo == tipo
+          && posterior.ultimaMovimentacaoId == id
+          && posterior.atualizadoEm == request.time
+          && posterior.valorPagoCentavos ==
+            anterior.valorPagoCentavos + variacao;
+      }
+
+      allow get, list: if superAdmin();
+
+      // CRIACAO DE COBRANCAS
+      // CONTROLE DE DUPLICIDADE E COMPOSICAO DA EMISSAO
+
+      allow create: if superAdmin()
+        && exists(/databases/$(database)/documents/licencas/$(empresaCodigo))
+        && cobrancaValida()
+        && emissaoVinculada()
+        && composicaoEmissaoValida()
+        && request.resource.data.keys().hasOnly([
+          "id",
+          "empresaCodigo",
+          "tipo",
+          "competencia",
+          "descricao",
+          "vencimento",
+          "valorOriginalCentavos",
+          "descontoCentavos",
+          "valorLiquidoCentavos",
+          "valorPagoCentavos",
+          "saldoCentavos",
+          "cancelada",
+          "motivoCancelamento",
+          "observacoes",
+          "composicaoEmissao",
+          "criadoEm",
+          "criadoPor",
+          "atualizadoEm",
+          "atualizadoPor"
+        ])
+        && request.resource.data.valorPagoCentavos == 0
+        && request.resource.data.cancelada == false
+        && request.resource.data.motivoCancelamento == ""
+        && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.criadoEm == request.time;
+
+      // ATUALIZACAO SEM ALTERAR A COMPOSICAO ORIGINAL
+
+      allow update: if superAdmin()
+        && cobrancaValida()
+        && !request.resource.data.diff(resource.data)
+          .affectedKeys().hasAny(["composicaoEmissao"])
+        && resource.data.cancelada == false
+        && (
+          (
+            movimentacaoValida()
+            && (
+              aumentoPorPagamento()
+              || reducaoPorEstorno()
+            )
+          )
+          || cancelamentoValido()
+        );
+
+      allow delete: if false;
+
+      // PAGAMENTOS
+
+      match /pagamentos/{pagamentoId} {
+
+        function pagamentoValido() {
+          let dados = request.resource.data;
+
+          return dados.keys().hasOnly([
+            "id",
+            "empresaCodigo",
+            "cobrancaId",
+            "valorCentavos",
+            "dataPagamento",
+            "formaPagamento",
+            "referencia",
+            "observacoes",
+            "criadoEm",
+            "criadoPor"
+          ])
+            && dados.id == pagamentoId
+            && dados.empresaCodigo == empresaCodigo
+            && dados.cobrancaId == cobrancaId
+            && valorFinanceiroValido(dados.valorCentavos)
+            && dados.valorCentavos > 0
+            && dataFinanceiraValida(dados.dataPagamento)
+            && dados.formaPagamento in [
+              "pix",
+              "boleto",
+              "transferencia",
+              "dinheiro",
+              "cartao",
+              "outros"
+            ]
+            && dados.referencia is string
+            && dados.referencia.size() <= 300
+            && dados.observacoes is string
+            && dados.observacoes.size() <= 5000
+            && dados.criadoPor == request.auth.uid
+            && dados.criadoEm == request.time;
+        }
+
+        allow get, list: if superAdmin();
+
+        allow create: if superAdmin()
+          && pagamentoValido()
+          && cobrancaVinculada(
+            "pagamento",
+            pagamentoId,
+            request.resource.data.valorCentavos
+          );
+
+        allow update, delete: if false;
+      }
+
+      // ESTORNOS
+
+      match /estornos/{estornoId} {
+
+        function estornoValido() {
+          let dados = request.resource.data;
+
+          return dados.keys().hasOnly([
+            "id",
+            "empresaCodigo",
+            "cobrancaId",
+            "pagamentoId",
+            "valorCentavos",
+            "justificativa",
+            "criadoEm",
+            "criadoPor"
+          ])
+            && dados.id == estornoId
+            && dados.empresaCodigo == empresaCodigo
+            && dados.cobrancaId == cobrancaId
+            && idValido(dados.pagamentoId)
+            && valorFinanceiroValido(dados.valorCentavos)
+            && dados.valorCentavos > 0
+            && dados.justificativa is string
+            && dados.justificativa.size() > 0
+            && dados.justificativa.size() <= 2000
+            && dados.criadoPor == request.auth.uid
+            && dados.criadoEm == request.time;
+        }
+
+        function controleVinculado() {
+          let dados = request.resource.data;
+          let pagamentoId = dados.pagamentoId;
+          let controle = getAfter(caminhoControle(pagamentoId)).data;
+
+          return exists(caminhoPagamento(pagamentoId))
+            && controle.pagamentoId == pagamentoId
+            && controle.ultimoEstornoId == estornoId
+            && controle.atualizadoEm == request.time
+            && controle.totalEstornadoCentavos ==
+              totalEstornadoAnterior(pagamentoId)
+              + dados.valorCentavos
+            && controle.totalEstornadoCentavos <=
+              get(caminhoPagamento(pagamentoId)).data.valorCentavos;
+        }
+
+        allow get, list: if superAdmin();
+
+        allow create: if superAdmin()
+          && estornoValido()
+          && controleVinculado()
+          && cobrancaVinculada(
+            "estorno",
+            estornoId,
+            -request.resource.data.valorCentavos
+          );
+
+        allow update, delete: if false;
+      }
+
+      // CONTROLE DE ESTORNOS
+
+      match /controleEstornos/{pagamentoId} {
+
+        function controleValido() {
+          let dados = request.resource.data;
+
+          return dados.keys().hasOnly([
+            "pagamentoId",
+            "totalEstornadoCentavos",
+            "ultimoEstornoId",
+            "atualizadoEm",
+            "atualizadoPor"
+          ])
+            && dados.pagamentoId == pagamentoId
+            && idValido(dados.ultimoEstornoId)
+            && valorFinanceiroValido(dados.totalEstornadoCentavos)
+            && dados.totalEstornadoCentavos > 0
+            && dados.atualizadoPor == request.auth.uid
+            && dados.atualizadoEm == request.time;
+        }
+
+        function estornoVinculado() {
+          let dados = request.resource.data;
+          let caminho = caminhoEstorno(dados.ultimoEstornoId);
+          let estorno = getAfter(caminho).data;
+
+          return !exists(caminho)
+            && existsAfter(caminho)
+            && estorno.pagamentoId == pagamentoId
+            && estorno.criadoEm == request.time
+            && dados.totalEstornadoCentavos ==
+              totalEstornadoAnterior(pagamentoId)
+              + estorno.valorCentavos
+            && dados.totalEstornadoCentavos <=
+              get(caminhoPagamento(pagamentoId)).data.valorCentavos
+            && cobrancaVinculada(
+              "estorno",
+              dados.ultimoEstornoId,
+              -estorno.valorCentavos
+            );
+        }
+
+        allow get, list: if superAdmin();
+
+        allow create, update: if superAdmin()
+          && controleValido()
+          && estornoVinculado();
+
+        allow delete: if false;
+      }
+    }
+
+    // CONTROLE DE EMISSOES FINANCEIRAS
+
+    match /licencas/{empresaCodigo}/controleCobrancas/{chave} {
+
+      function caminhoCobranca(id) {
+        return /databases/$(database)/documents/licencas/$(empresaCodigo)/cobrancas/$(id);
+      }
+
+      function controleValido() {
+        let dados = request.resource.data;
+
+        return dados.keys().hasAll([
+            "chave",
+            "empresaCodigo",
+            "cobrancaId",
+            "atualizadoEm",
+            "atualizadoPor"
+          ])
+          && dados.keys().hasOnly([
+            "chave",
+            "empresaCodigo",
+            "cobrancaId",
+            "atualizadoEm",
+            "atualizadoPor"
+          ])
+          && dados.chave == chave
+          && dados.empresaCodigo == empresaCodigo
+          && (
+            chave == "implantacao"
+            || chave.matches('^mensalidade-[0-9]{4}-(0[1-9]|1[0-2])$')
+          )
+          && dados.cobrancaId is string
+          && dados.cobrancaId.matches('^[A-Za-z0-9_-]{1,128}$')
+          && dados.atualizadoEm == request.time
+          && dados.atualizadoPor == request.auth.uid;
+      }
+
+      function novaCobrancaValida() {
+        let dados = request.resource.data;
+        let caminho = caminhoCobranca(dados.cobrancaId);
+        let nova = getAfter(caminho).data;
+
+        return !exists(caminho)
+          && existsAfter(caminho)
+          && nova.id == dados.cobrancaId
+          && nova.empresaCodigo == empresaCodigo
+          && nova.cancelada == false
+          && nova.criadoEm == request.time
+          && nova.criadoPor == request.auth.uid
+          && (
+            (
+              chave == "implantacao"
+              && nova.tipo == "implantacao"
+            )
+            || (
+              nova.tipo == "mensalidade"
+              && chave == "mensalidade-" + nova.competencia
+            )
+          );
+      }
+
+      function anteriorCancelada(id) {
+        let caminho = caminhoCobranca(id);
+
+        return exists(caminho)
+          && get(caminho).data.cancelada == true
+          && get(caminho).data.valorPagoCentavos == 0;
+      }
+
+      function primeiraEmissaoValida() {
+        let caminho = caminhoCobranca(chave);
+
+        return !exists(caminho)
+          || anteriorCancelada(chave);
+      }
+
+      allow get, list: if superAdmin();
+
+      allow create: if superAdmin()
+        && controleValido()
+        && primeiraEmissaoValida()
+        && novaCobrancaValida();
+
+      allow update: if superAdmin()
+        && controleValido()
+        && request.resource.data.cobrancaId != resource.data.cobrancaId
+        && anteriorCancelada(resource.data.cobrancaId)
+        && novaCobrancaValida();
+
+      allow delete: if false;
+    }
+
+    // BLOQUEIO PADRAO
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
