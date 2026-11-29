@@ -951,6 +951,99 @@ service cloud.firestore {
 
     // BLOQUEIO PADRAO
 
+
+    // FORNECEDORES DA LC SOLUTIONS
+
+    match /fornecedores/{fornecedorId} {
+
+      function textoValido(valor, limite) {
+        return valor is string
+          && valor.size() <= limite;
+      }
+
+      function fornecedorValido() {
+        let dados = request.resource.data;
+
+        return dados.keys().hasAll([
+          "id",
+          "nome",
+          "razaoSocial",
+          "documento",
+          "categoria",
+          "responsavel",
+          "telefone",
+          "email",
+          "site",
+          "observacoes",
+          "ativo",
+          "criadoEm",
+          "criadoPor",
+          "atualizadoEm",
+          "atualizadoPor"
+        ])
+        && dados.keys().hasOnly([
+          "id",
+          "nome",
+          "razaoSocial",
+          "documento",
+          "categoria",
+          "responsavel",
+          "telefone",
+          "email",
+          "site",
+          "observacoes",
+          "ativo",
+          "criadoEm",
+          "criadoPor",
+          "atualizadoEm",
+          "atualizadoPor"
+        ])
+        && dados.id == fornecedorId
+        && fornecedorId.matches('^[A-Za-z0-9_-]{1,128}$')
+        && textoValido(dados.nome, 150)
+        && dados.nome.size() > 0
+        && dados.nome.matches('(?s).*\\S.*')
+        && textoValido(dados.razaoSocial, 200)
+        && textoValido(dados.documento, 30)
+        && textoValido(dados.responsavel, 150)
+        && textoValido(dados.telefone, 40)
+        && textoValido(dados.email, 200)
+        && textoValido(dados.site, 500)
+        && textoValido(dados.observacoes, 5000)
+        && dados.categoria in [
+          "bancoDados",
+          "hospedagem",
+          "dominio",
+          "armazenamento",
+          "api",
+          "software",
+          "contabilidade",
+          "terceirizados",
+          "outros"
+        ]
+        && dados.ativo is bool
+        && dados.criadoEm is timestamp
+        && dados.criadoPor is string
+        && dados.atualizadoEm == request.time
+        && dados.atualizadoPor == request.auth.uid;
+      }
+
+      allow get, list: if superAdmin();
+
+      allow create: if superAdmin()
+        && fornecedorValido()
+        && request.resource.data.criadoEm == request.time
+        && request.resource.data.criadoPor == request.auth.uid;
+
+      allow update: if superAdmin()
+        && fornecedorValido()
+        && request.resource.data.criadoEm == resource.data.criadoEm
+        && request.resource.data.criadoPor == resource.data.criadoPor;
+
+      allow delete: if false;
+    }
+
+
     match /{document=**} {
       allow read, write: if false;
     }

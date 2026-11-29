@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+import Fornecedores from "./Fornecedores";
+import { useState } from "react";
 
 import {
   Wallet,
@@ -224,6 +225,8 @@ export default function FinanceiroGeral() {
             </div>
           </section>
         </>
+      ) : aba === "fornecedores" ? (
+        <Fornecedores />
       ) : (
         <section className="fg-painel">
           <h2>{abaAtual?.titulo}</h2>
