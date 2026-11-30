@@ -1044,6 +1044,230 @@ service cloud.firestore {
     }
 
 
+
+    // DESPESAS DA LC SOLUTIONS
+
+    match /despesas/{despesaId} {
+
+      function textoDespesaValido(valor, limite) {
+        return valor is string
+          && valor.size() <= limite;
+      }
+
+      function valorDespesaValido(valor) {
+        return valor is int
+          && valor >= 0
+          && valor <= 99999999999;
+      }
+
+      function fornecedorDespesaValido(id, anterior) {
+        return id == null
+          || (
+            id is string
+            && id.matches('^[A-Za-z0-9_-]{1,128}$')
+            && exists(
+              /databases/$(database)/documents/fornecedores/$(id)
+            )
+            && (
+              id == anterior
+              || get(
+                /databases/$(database)/documents/fornecedores/$(id)
+              ).data.ativo == true
+            )
+          );
+      }
+
+      function empresaDespesaValida(dados) {
+        return (
+          dados.destinacao == "operacional"
+          && dados.empresaCodigo == null
+          && dados.responsavelPagamento == "lc"
+        ) || (
+          dados.destinacao == "direta"
+          && dados.empresaCodigo is string
+          && dados.empresaCodigo.matches('^[A-Z0-9-]{3,30}$')
+          && exists(
+            /databases/$(database)/documents/empresas/$(dados.empresaCodigo)
+          )
+        );
+      }
+
+      function despesaValida() {
+        let dados = request.resource.data;
+
+        return dados.keys().hasAll([
+          "id",
+          "descricao",
+          "categoria",
+          "fornecedorId",
+          "tipo",
+          "frequencia",
+          "destinacao",
+          "empresaCodigo",
+          "produtoCodigo",
+          "responsavelPagamento",
+          "competencia",
+          "vencimento",
+          "valorCentavos",
+          "notaFiscal",
+          "observacoes",
+          "valorPagoCentavos",
+          "saldoCentavos",
+          "cancelada",
+          "motivoCancelamento",
+          "criadoEm",
+          "criadoPor",
+          "atualizadoEm",
+          "atualizadoPor"
+        ])
+        && dados.keys().hasOnly([
+          "id",
+          "descricao",
+          "categoria",
+          "fornecedorId",
+          "tipo",
+          "frequencia",
+          "destinacao",
+          "empresaCodigo",
+          "produtoCodigo",
+          "responsavelPagamento",
+          "competencia",
+          "vencimento",
+          "valorCentavos",
+          "notaFiscal",
+          "observacoes",
+          "valorPagoCentavos",
+          "saldoCentavos",
+          "cancelada",
+          "motivoCancelamento",
+          "criadoEm",
+          "criadoPor",
+          "atualizadoEm",
+          "atualizadoPor"
+        ])
+        && dados.id == despesaId
+        && despesaId.matches('^[A-Za-z0-9_-]{1,128}$')
+        && textoDespesaValido(dados.descricao, 200)
+        && dados.descricao.size() > 0
+        && dados.descricao.matches('(?s).*\\S.*')
+        && dados.categoria in [
+          "bancoDados",
+          "hospedagem",
+          "dominio",
+          "armazenamento",
+          "api",
+          "software",
+          "contabilidade",
+          "terceirizados",
+          "impostos",
+          "equipamentos",
+          "marketing",
+          "administrativa",
+          "outros"
+        ]
+        && dados.tipo in [
+          "fixa",
+          "variavel"
+        ]
+        && dados.frequencia in [
+          "avulsa",
+          "semanal",
+          "mensal",
+          "trimestral",
+          "semestral",
+          "anual"
+        ]
+        && dados.destinacao in [
+          "direta",
+          "operacional"
+        ]
+        && dados.responsavelPagamento in [
+          "lc",
+          "cliente"
+        ]
+        && empresaDespesaValida(dados)
+        && dados.produtoCodigo == null
+        && dados.competencia is string
+        && dados.competencia.matches(
+          '^[0-9]{4}-(0[1-9]|1[0-2])$'
+        )
+        && dados.vencimento is string
+        && dados.vencimento.matches(
+          '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'
+        )
+        && valorDespesaValido(dados.valorCentavos)
+        && dados.valorCentavos > 0
+        && valorDespesaValido(dados.valorPagoCentavos)
+        && valorDespesaValido(dados.saldoCentavos)
+        && dados.valorPagoCentavos <= dados.valorCentavos
+        && dados.saldoCentavos ==
+          dados.valorCentavos - dados.valorPagoCentavos
+        && textoDespesaValido(dados.notaFiscal, 100)
+        && textoDespesaValido(dados.observacoes, 5000)
+        && dados.cancelada is bool
+        && textoDespesaValido(dados.motivoCancelamento, 2000)
+        && dados.criadoEm is timestamp
+        && dados.criadoPor is string
+        && dados.atualizadoEm == request.time
+        && dados.atualizadoPor == request.auth.uid;
+      }
+
+      allow get, list: if superAdmin();
+
+      allow create: if superAdmin()
+        && despesaValida()
+        && fornecedorDespesaValido(
+          request.resource.data.fornecedorId,
+          null
+        )
+        && request.resource.data.valorPagoCentavos == 0
+        && request.resource.data.cancelada == false
+        && request.resource.data.motivoCancelamento == ""
+        && request.resource.data.criadoEm == request.time
+        && request.resource.data.criadoPor == request.auth.uid;
+
+      allow update: if superAdmin()
+        && despesaValida()
+        && fornecedorDespesaValido(
+          request.resource.data.fornecedorId,
+          resource.data.fornecedorId
+        )
+        && resource.data.cancelada == false
+        && resource.data.valorPagoCentavos == 0
+        && request.resource.data.valorPagoCentavos == 0
+        && request.resource.data.cancelada == false
+        && request.resource.data.motivoCancelamento == ""
+        && request.resource.data.criadoEm == resource.data.criadoEm
+        && request.resource.data.criadoPor == resource.data.criadoPor;
+
+
+      // Cancelamento de despesas sem pagamentos.
+      allow update: if superAdmin()
+        && resource.data.cancelada == false
+        && resource.data.valorPagoCentavos == 0
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            "cancelada",
+            "motivoCancelamento",
+            "canceladaEm",
+            "canceladaPor",
+            "atualizadoEm",
+            "atualizadoPor"
+          ])
+        && request.resource.data.cancelada == true
+        && request.resource.data.motivoCancelamento is string
+        && request.resource.data.motivoCancelamento.size() > 0
+        && request.resource.data.motivoCancelamento.size() <= 2000
+        && request.resource.data.motivoCancelamento.matches('(?s).*\\S.*')
+        && request.resource.data.canceladaEm == request.time
+        && request.resource.data.canceladaPor == request.auth.uid
+        && request.resource.data.atualizadoEm == request.time
+        && request.resource.data.atualizadoPor == request.auth.uid;
+
+      allow delete: if false;
+    }
+
+
     match /{document=**} {
       allow read, write: if false;
     }

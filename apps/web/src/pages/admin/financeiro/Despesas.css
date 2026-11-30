@@ -1,0 +1,267 @@
+﻿.despesa-modal {
+  max-width: 900px;
+}
+
+.despesa-aviso {
+  padding: 14px 16px;
+  border: 1px solid var(--admin-border);
+  border-left: 3px solid #2563eb;
+  border-radius: 8px;
+  background: var(--admin-bg);
+  color: var(--admin-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.despesa-resumo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-bg);
+}
+
+.despesa-resumo > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.despesa-resumo small {
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+.despesa-resumo strong {
+  color: var(--admin-text);
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+
+.despesa-resumo > div:first-child strong {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.despesa-modal input:disabled,
+.despesa-modal select:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+.admin-dark .despesa-modal input[type="date"],
+.admin-dark .despesa-modal input[type="month"] {
+  color-scheme: dark;
+}
+
+@media (max-width: 650px) {
+  .despesa-resumo {
+    grid-template-columns: 1fr;
+    padding: 15px;
+  }
+}
+
+/* LISTAGEM DE DESPESAS */
+
+.despesas-filtros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.despesas-filtros label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--admin-muted);
+}
+
+.despesas-filtros input,
+.despesas-filtros select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-bg);
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.despesas-filtros input:focus,
+.despesas-filtros select:focus {
+  outline: none;
+  border-color: var(--admin-accent);
+}
+
+.despesa-busca {
+  grid-column: 1 / -1;
+}
+
+.despesa-busca input {
+  padding-left: 40px;
+}
+
+.despesas-tabela {
+  min-width: 1100px;
+}
+
+.despesa-valor {
+  white-space: nowrap;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.despesa-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.despesa-status.pendente {
+  background: rgba(234, 179, 8, .12);
+  color: #a16207;
+}
+
+.despesa-status.parcial {
+  background: rgba(37, 99, 235, .12);
+  color: #2563eb;
+}
+
+.despesa-status.paga {
+  background: rgba(22, 163, 74, .12);
+  color: #15803d;
+}
+
+.despesa-status.atrasada {
+  background: rgba(220, 38, 38, .12);
+  color: #dc2626;
+}
+
+.despesa-status.cancelada {
+  background: var(--admin-bg);
+  color: var(--admin-muted);
+}
+
+.admin-dark .despesa-status.pendente {
+  color: #fde047;
+}
+
+.admin-dark .despesa-status.parcial {
+  color: #93c5fd;
+}
+
+.admin-dark .despesa-status.paga {
+  color: #86efac;
+}
+
+.admin-dark .despesa-status.atrasada {
+  color: #fca5a5;
+}
+
+.admin-dark .despesas-filtros input[type="month"] {
+  color-scheme: dark;
+}
+
+@media (max-width: 900px) {
+  .despesas-filtros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .despesas-filtros {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* EXCLUSAO DE DESPESAS */
+
+.despesa-excluir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 14px;
+  min-height: 40px;
+  border: 1px solid rgba(220, 38, 38, .35);
+  border-radius: 8px;
+  background: rgba(220, 38, 38, .08);
+  color: #dc2626;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.despesa-excluir:hover:not(:disabled) {
+  background: #dc2626;
+  color: #fff;
+}
+
+.despesa-excluir:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.admin-dark .despesa-excluir {
+  color: #fca5a5;
+}
+
+.admin-dark .despesa-excluir:hover:not(:disabled) {
+  color: #fff;
+}
+
+.despesas-tabela td:last-child {
+  white-space: nowrap;
+}
+
+.despesas-tabela td:last-child .despesa-excluir {
+  margin-left: 8px;
+}
+
+.despesa-exclusao-modal {
+  max-width: 540px;
+  height: min(520px, calc(100dvh - 40px));
+}
+
+.despesa-exclusao-aviso {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid rgba(220, 38, 38, .3);
+  border-radius: 8px;
+  background: rgba(220, 38, 38, .06);
+}
+
+.despesa-exclusao-aviso p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.despesa-exclusao-modal .despesa-excluir {
+  background: #dc2626;
+  color: #fff;
+}
+
+.despesa-motivo {
+  display: block;
+  max-width: 240px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+

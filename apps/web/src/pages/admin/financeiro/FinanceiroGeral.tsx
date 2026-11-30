@@ -1,3 +1,4 @@
+import Despesas from "./Despesas";
 import Fornecedores from "./Fornecedores";
 import { useState } from "react";
 
@@ -225,6 +226,8 @@ export default function FinanceiroGeral() {
             </div>
           </section>
         </>
+      ) : aba === "despesas" ? (
+        <Despesas />
       ) : aba === "fornecedores" ? (
         <Fornecedores />
       ) : (
