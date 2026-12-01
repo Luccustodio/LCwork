@@ -127,3 +127,46 @@ Preservar as funcionalidades existentes.
 Nao ampliar o financeiro sem necessidade expressa.
 Manter consultas otimizadas e infraestrutura gratuita.
 Trabalhar em pacotes maiores, com homologacao integrada.
+
+---
+
+## Checkpoint - Etapas 5.64 e 5.65 (01/12/2026)
+
+### Estado atual
+- Cadastro de empresas implementado.
+- Cadastro de unidades implementado.
+- Gerenciamento de licencas implementado.
+- Financeiro implementado no escopo funcional atual.
+- Filtros financeiros homologados: 32/32 testes.
+- Lint e build aprovados.
+- Nenhuma nova regra do Firebase necessita publicacao nesta etapa.
+
+### Proxima etapa
+Etapa 6 - Produtos e sistemas.
+
+Planejar o cadastro centralizado dos produtos da LC Solutions,
+incluindo LCwork e futuros sistemas.
+
+Definir requisitos antes da implementacao.
+
+### Ordem prevista
+1. Produtos e sistemas.
+2. Modulos e controle efetivo de licenciamento.
+3. Administradores e permissoes.
+4. Central de suporte.
+5. Notificacoes.
+6. Auditoria.
+7. Monitoramento e configuracoes.
+8. Dashboard administrativo.
+9. Painel empresarial e RH.
+10. Aplicativo dos funcionarios.
+
+### Diretrizes de continuidade
+- Ler AGENTS.md e toda a documentacao oficial.
+- Trabalhar com pacotes maiores de desenvolvimento.
+- Realizar homologacoes integradas.
+- Evitar leituras desnecessarias no Firebase.
+- Nao contratar servicos pagos sem autorizacao.
+- Preservar dados, historicos e funcionalidades aprovadas.
+- Atualizar a documentacao antes de cada encerramento.
+- Nao declarar testes nao executados como aprovados.

@@ -80,3 +80,13 @@ local e os testes automatizados de seguranca permanecem pendentes.
 
 A validacao cronologica completa das datas permanece no
 servico TypeScript. As regras verificam o formato das datas.
+
+---
+
+## Etapa 5.64 - Impacto de seguranca
+
+- Nenhuma alteracao nas regras do Firestore.
+- Nenhuma alteracao nas permissoes existentes.
+- Nenhuma alteracao no modelo de armazenamento.
+- Validacao de intervalos na interface e nos servicos.
+- Testes automatizados de autorizacao e regras permanecem pendentes.

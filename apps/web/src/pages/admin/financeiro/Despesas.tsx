@@ -1,8 +1,19 @@
+import FiltroPeriodo from "../../../components/financeiro/FiltroPeriodo";
+
+import {
+  periodoFinanceiroInicial,
+  validarIntervaloFinanceiro
+} from "../../../utils/periodoFinanceiro";
+
+import type {
+  PeriodoFinanceiro
+} from "../../../utils/periodoFinanceiro";
+
 import HistoricoDespesa from "./HistoricoDespesa";
 import { History } from "lucide-react";
 import PagamentoDespesaModal from "./PagamentoDespesaModal";
 import ExcluirDespesa from "./ExcluirDespesa";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   Receipt,
@@ -51,7 +62,7 @@ export default function Despesas() {
   >();
 
   const [possuiMais, setPossuiMais] = useState(false);
-  const [carregando, setCarregando] = useState(true);
+  const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState("");
 
@@ -73,36 +84,22 @@ export default function Despesas() {
 
   const hoje = dataAtualBrasil();
 
-  useEffect(() => {
-    let cancelado = false;
 
-    listarDespesas()
-      .then(resultado => {
-        if (cancelado) return;
+  const [periodo, setPeriodo] = useState(
+    periodoFinanceiroInicial
+  );
 
-        setDespesas(resultado.despesas);
-        setCursor(resultado.cursor);
-        setPossuiMais(resultado.possuiMais);
-      })
-      .catch(error => {
-        if (cancelado) return;
+  function alterarPeriodo(valor: PeriodoFinanceiro) {
+    setPeriodo(valor);
+    setDespesas([]);
+    setCursor(undefined);
+    setPossuiMais(false);
+    setErro("");
 
-        setErro(
-          error instanceof Error
-            ? error.message
-            : "Não foi possível carregar as despesas."
-        );
-      })
-      .finally(() => {
-        if (!cancelado) setCarregando(false);
-      });
-
-    return () => {
-      cancelado = true;
-    };
-  }, []);
+  }
 
   async function carregar(mais = false) {
+    if (!validarIntervaloFinanceiro(periodo)) return;
     if (carregando) return;
     if (mais && (!possuiMais || !cursor)) return;
 
@@ -111,7 +108,8 @@ export default function Despesas() {
 
     try {
       const resultado = await listarDespesas(
-        mais ? cursor : undefined
+        mais ? cursor : undefined,
+        periodo
       );
 
       setDespesas(anteriores => {
@@ -269,6 +267,13 @@ export default function Despesas() {
 
   return (
     <div className="fornecedores-page">
+      <FiltroPeriodo
+        periodo={periodo}
+        aoAlterar={alterarPeriodo}
+        aoConsultar={() => void carregar()}
+        ocupado={carregando}
+      />
+
 
       <section className="fg-painel fornecedor-cabecalho">
         <div>

@@ -1,6 +1,17 @@
+import FiltroPeriodo from "../../../components/financeiro/FiltroPeriodo";
+
+import {
+  periodoFinanceiroInicial,
+  validarIntervaloFinanceiro
+} from "../../../utils/periodoFinanceiro";
+
+import type {
+  PeriodoFinanceiro
+} from "../../../utils/periodoFinanceiro";
+
 import { calcularMensalidade } from "../../../services/calculoMensalidade";
 import HistoricoFinanceiro from "./HistoricoFinanceiro";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { Plus, RefreshCw, Wallet, X, Trash2 } from "lucide-react";
 
@@ -90,7 +101,7 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
   const empresaCodigo = licenca.empresaCodigo;
 
   const [cobrancas, setCobrancas] = useState<Cobranca[]>([]);
-  const [carregando, setCarregando] = useState(true);
+  const [carregando, setCarregando] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
   const [erroModal, setErroModal] = useState("");
@@ -118,33 +129,22 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
 
   const [carregandoHistorico, setCarregandoHistorico] = useState(false);
 
-  useEffect(() => {
-    let cancelado = false;
 
-    async function iniciar() {
-      try {
-        const resultado = await listarCobrancas(empresaCodigo);
+  const [periodo, setPeriodo] = useState(
+    periodoFinanceiroInicial
+  );
 
-        if (!cancelado) {
-          setCobrancas(resultado.cobrancas);
-          setCursor(resultado.cursor);
-          setPossuiMais(resultado.possuiMais);
-        }
-      } catch (error) {
-        if (!cancelado) setErro(mensagemErro(error));
-      } finally {
-        if (!cancelado) setCarregando(false);
-      }
-    }
+  function alterarPeriodo(valor: PeriodoFinanceiro) {
+    setPeriodo(valor);
+    setCobrancas([]);
+    setCursor(undefined);
+    setPossuiMais(false);
+    setErro("");
 
-    void iniciar();
-
-    return () => {
-      cancelado = true;
-    };
-  }, [empresaCodigo]);
+  }
 
   async function carregar(mais = false) {
+    if (!validarIntervaloFinanceiro(periodo)) return;
     if (mais && !cursor) return;
 
     setCarregando(true);
@@ -153,7 +153,8 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
     try {
       const resultado = await listarCobrancas(
         empresaCodigo,
-        mais ? cursor : undefined
+        mais ? cursor : undefined,
+        periodo
       );
 
       setCobrancas(anterior => mais
@@ -341,6 +342,13 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
 
   return (
     <section className="licenca-painel financeiro-painel">
+      <FiltroPeriodo
+        periodo={periodo}
+        aoAlterar={alterarPeriodo}
+        aoConsultar={() => void carregar()}
+        ocupado={carregando}
+      />
+
 
       <div className="licenca-cabecalho">
         <div>

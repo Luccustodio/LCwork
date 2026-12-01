@@ -1,0 +1,85 @@
+.lc-filtro-periodo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  margin-bottom: 18px;
+  border: 1px solid var(--admin-border, #dbe2ea);
+  border-radius: 12px;
+  background: var(--admin-surface, transparent);
+  color: inherit;
+}
+
+.lc-filtro-periodo-tipos,
+.lc-filtro-periodo-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.lc-filtro-periodo button,
+.lc-filtro-periodo input,
+.lc-filtro-periodo select {
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid var(--admin-border, #dbe2ea);
+  border-radius: 8px;
+  background: var(--admin-bg, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+
+.lc-filtro-periodo button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.lc-filtro-periodo button.selecionado,
+.lc-filtro-periodo button.lc-filtro-periodo-consultar {
+  background: #102438;
+  border-color: #102438;
+  color: #ffffff;
+}
+
+.lc-filtro-periodo button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.lc-filtro-periodo label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.lc-filtro-periodo small {
+  font-size: 12px;
+  opacity: .8;
+}
+
+@media (max-width: 600px) {
+  .lc-filtro-periodo {
+    padding: 12px;
+  }
+
+  .lc-filtro-periodo-tipos button {
+    flex: 1;
+  }
+
+  .lc-filtro-periodo-campos label {
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .lc-filtro-periodo-consultar {
+    width: 100%;
+  }
+}

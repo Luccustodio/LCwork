@@ -1,3 +1,14 @@
+import FiltroPeriodo from "../../../components/financeiro/FiltroPeriodo";
+
+import {
+  periodoFinanceiroInicial,
+  validarIntervaloFinanceiro
+} from "../../../utils/periodoFinanceiro";
+
+import type {
+  PeriodoFinanceiro
+} from "../../../utils/periodoFinanceiro";
+
 import { useState } from "react";
 import type {
   DocumentData,
@@ -72,13 +83,28 @@ export default function ReceitasIndependentes({
     modo: "receber" | "historico";
   }>();
 
+  const [periodo, setPeriodo] = useState(
+    periodoFinanceiroInicial
+  );
+
+  function alterarPeriodo(valor: PeriodoFinanceiro) {
+    setPeriodo(valor);
+    setReceitas([]);
+    setCursor(undefined);
+    setPossuiMais(false);
+    setErro("");
+    setConsultado(false);
+  }
+
   async function carregar(mais = false) {
+    if (!validarIntervaloFinanceiro(periodo)) return;
     setOcupado(true);
     setErro("");
 
     try {
       const resultado = await listarReceitas(
-        mais ? cursor : undefined
+        mais ? cursor : undefined,
+        periodo
       );
 
       setReceitas(anterior => {
@@ -220,6 +246,13 @@ export default function ReceitasIndependentes({
 
   return (
     <section className="fg-painel">
+      <FiltroPeriodo
+        periodo={periodo}
+        aoAlterar={alterarPeriodo}
+        aoConsultar={() => void carregar()}
+        ocupado={ocupado}
+      />
+
       <div className="receita-painel-topo">
         <div>
           <h2>{

@@ -129,3 +129,20 @@ Componentes compartilhados de confirmacao:
 
 O componente utiliza dialog HTML personalizado e confirmacao
 assincrona, sem utilizar window.confirm.
+
+---
+
+## Complemento - Componentes financeiros compartilhados
+
+- apps/web/src/utils/periodoFinanceiro.ts
+- apps/web/src/components/financeiro/FiltroPeriodo.tsx
+- apps/web/src/components/financeiro/FiltroPeriodo.css
+
+Os servicos listarReceitas, listarDespesas e listarCobrancas
+aceitam intervalo financeiro opcional.
+
+As consultas utilizam limites inclusivos de vencimento,
+ordenacao e cursores de paginacao do Firestore.
+
+A estrutura preserva a compatibilidade com chamadas
+anteriores que nao informam um periodo.

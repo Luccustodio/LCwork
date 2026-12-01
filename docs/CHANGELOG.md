@@ -61,3 +61,25 @@ Validacao:
 - Build aprovado.
 - Homologacao funcional inicial relatada como satisfatoria.
 - Versionamento final depende da confirmacao do commit e push.
+
+---
+
+## 01/12/2026 - Etapa 5.64
+
+### Adicionado
+- Utilitario compartilhado de periodos financeiros.
+- Componente reutilizavel FiltroPeriodo.
+- Selecao de datas e navegacao entre periodos.
+
+### Alterado
+- Financeiro geral.
+- Receitas independentes.
+- Despesas.
+- Financeiro individual das empresas.
+- Servicos de receitas, despesas e cobrancas.
+- Consultas financeiras manuais por intervalo de vencimento.
+
+### Validado
+- 32 testes manuais aprovados pelo usuario.
+- ESLint e build de producao aprovados.
+- Nenhuma alteracao nas regras do Firestore nesta etapa.

@@ -89,3 +89,23 @@ Prioridades seguintes:
 6. Dashboard administrativo.
 7. Portal empresarial e RH.
 8. Aplicativo de funcionarios e gestores.
+
+---
+
+## Pendencias remanescentes apos etapa 5.64
+
+- Testes automatizados das regras de seguranca do Firestore.
+- Medicao efetiva das leituras realizadas pelas consultas.
+- Validacao dos indicadores com grandes volumes paginados.
+- Revisao da sincronizacao interna dos periodos entre abas.
+- Revisao de controles de consulta eventualmente duplicados.
+- Revisao dos limites de anos do seletor compartilhado.
+- Otimizacao do bundle JavaScript por code splitting.
+- Fluxo de caixa por data efetiva de movimentacao.
+- Relatorios financeiros avancados.
+- Automacao de despesas e receitas recorrentes.
+- Integracao bancaria e emissao fiscal.
+- Modulo de contratos.
+
+Essas pendencias nao impedem o avancar do desenvolvimento
+dos demais modulos administrativos.

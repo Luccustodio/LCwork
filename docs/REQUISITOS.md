@@ -197,3 +197,17 @@ Atualizado em: 01/12/2026 14:16
 - Demonstrativo financeiro gerencial por vencimento.
 - Componente compartilhado de confirmacao.
 - Padronizacao da nomenclatura Saldo pendente.
+
+---
+
+## Complemento - Filtros financeiros
+
+- Permitir consultas por dia, semana, mes, ano e intervalo personalizado.
+- Permitir selecionar periodos passados e futuros.
+- Utilizar o mes atual como referencia inicial.
+- Considerar semanas de segunda-feira a domingo.
+- Impedir consultas com intervalos invalidos.
+- Executar consultas mediante acao explicita do usuario.
+- Preservar o periodo durante as operacoes financeiras.
+- Aplicar o intervalo antes da paginacao no banco de dados.
+- Utilizar o vencimento como referencia das consultas.

@@ -1,3 +1,13 @@
+import FiltroPeriodo from "../../../components/financeiro/FiltroPeriodo";
+
+import {
+  periodoFinanceiroInicial
+} from "../../../utils/periodoFinanceiro";
+
+import type {
+  PeriodoFinanceiro
+} from "../../../utils/periodoFinanceiro";
+
 import { useState } from "react";
 
 import Despesas from "./Despesas";
@@ -15,7 +25,6 @@ import {
   Building2,
   ChartNoAxesCombined,
   LayoutDashboard,
-  RefreshCw
 } from "lucide-react";
 
 import {
@@ -56,42 +65,7 @@ const abas = [
 ] as const;
 
 type Aba = typeof abas[number]["id"];
-type Periodo = "diario" | "semanal" | "mensal" | "anual" | "personalizado";
 
-function intervalo(periodo: Periodo) {
-  const hoje = dataAtualBrasil();
-  const data = new Date(hoje + "T00:00:00Z");
-  const ano = data.getUTCFullYear();
-  const mes = data.getUTCMonth();
-
-  const iso = (valor: Date) =>
-    valor.toISOString().slice(0, 10);
-
-  if (periodo === "diario") {
-    return { inicio: hoje, fim: hoje };
-  }
-
-  if (periodo === "semanal") {
-    const segunda = new Date(data);
-    segunda.setUTCDate(
-      segunda.getUTCDate() - (segunda.getUTCDay() + 6) % 7
-    );
-
-    const domingo = new Date(segunda);
-    domingo.setUTCDate(domingo.getUTCDate() + 6);
-
-    return { inicio: iso(segunda), fim: iso(domingo) };
-  }
-
-  if (periodo === "anual") {
-    return { inicio: ano + "-01-01", fim: ano + "-12-31" };
-  }
-
-  return {
-    inicio: iso(new Date(Date.UTC(ano, mes, 1))),
-    fim: iso(new Date(Date.UTC(ano, mes + 1, 0)))
-  };
-}
 
 function dataFormatada(data: string) {
   return data.split("-").reverse().join("/");
@@ -112,15 +86,11 @@ interface LinhaFinanceira {
 
 export default function FinanceiroGeral() {
   const [aba, setAba] = useState<Aba>("visaoGeral");
-  const [periodo, setPeriodo] = useState<Periodo>("mensal");
-
-  const [inicio, setInicio] = useState(
-    () => intervalo("mensal").inicio
+  const [periodo, setPeriodo] = useState(
+    periodoFinanceiroInicial
   );
 
-  const [fim, setFim] = useState(
-    () => intervalo("mensal").fim
-  );
+  const { inicio, fim } = periodo;
 
   const [dados, setDados] = useState<DadosFinanceiroGeral | null>(null);
   const [carregando, setCarregando] = useState(false);
@@ -131,17 +101,11 @@ export default function FinanceiroGeral() {
   const [busca, setBusca] = useState("");
   const [pagina, setPagina] = useState(1);
 
-  function mudarPeriodo(valor: Periodo) {
+  function mudarPeriodo(valor: PeriodoFinanceiro) {
     setPeriodo(valor);
     setDados(null);
     setErro("");
     setPagina(1);
-
-    if (valor !== "personalizado") {
-      const datas = intervalo(valor);
-      setInicio(datas.inicio);
-      setFim(datas.fim);
-    }
   }
 
   async function consultar() {
@@ -391,63 +355,12 @@ export default function FinanceiroGeral() {
             <h3>Período de análise</h3>
             <p>Consulta por vencimento dos títulos.</p>
 
-            <div className="fg-periodos">
-              {([
-                ["diario", "Diário"],
-                ["semanal", "Semanal"],
-                ["mensal", "Mensal"],
-                ["anual", "Anual"],
-                ["personalizado", "Personalizado"]
-              ] as const).map(([id, titulo]) => (
-                <button
-                  type="button"
-                  key={id}
-                  disabled={carregando}
-                  className={periodo === id ? "active" : ""}
-                  onClick={() => mudarPeriodo(id)}
-                >
-                  {titulo}
-                </button>
-              ))}
-            </div>
-
-            <div className="fg-consulta-filtros">
-              <label>
-                Data inicial
-                <input
-                  type="date"
-                  value={inicio}
-                  disabled={carregando || periodo !== "personalizado"}
-                  onChange={event => {
-                    setInicio(event.target.value);
-                    setDados(null);
-                  }}
-                />
-              </label>
-
-              <label>
-                Data final
-                <input
-                  type="date"
-                  value={fim}
-                  disabled={carregando || periodo !== "personalizado"}
-                  onChange={event => {
-                    setFim(event.target.value);
-                    setDados(null);
-                  }}
-                />
-              </label>
-
-              <button
-                type="button"
-                className="fg-consultar"
-                disabled={carregando}
-                onClick={() => void consultar()}
-              >
-                <RefreshCw size={17} />
-                {carregando ? "Consultando..." : "Consultar / Atualizar"}
-              </button>
-            </div>
+            <FiltroPeriodo
+              periodo={periodo}
+              aoAlterar={mudarPeriodo}
+              aoConsultar={() => void consultar()}
+              ocupado={carregando}
+            />
 
             {erro && <p role="alert" className="fg-erro">{erro}</p>}
 

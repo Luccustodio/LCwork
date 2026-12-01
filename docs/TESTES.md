@@ -88,3 +88,55 @@ Pendentes:
 - Validacao completa dos filtros e totais consolidados.
 - Comparacao das regras locais com as regras publicadas.
 - Confirmacao do ESLint final.
+
+---
+
+## Homologacao da etapa 5.64 (01/12/2026)
+
+Resultado informado pelo usuario: 32/32 aprovados.
+
+### Selecao de periodos - 10/10
+- [x] Dia especifico.
+- [x] Dias anteriores e futuros.
+- [x] Semana anterior.
+- [x] Semana entre dois meses.
+- [x] Outro mes.
+- [x] Mes de outro ano.
+- [x] Ano completo.
+- [x] Intervalo personalizado.
+- [x] Bloqueio de intervalo invalido.
+- [x] Navegacao pelas setas.
+
+### Telas financeiras - 8/8
+- [x] Visao geral.
+- [x] Receitas.
+- [x] Despesas.
+- [x] Contas a receber.
+- [x] Contas a pagar.
+- [x] Descontos.
+- [x] Balancos.
+- [x] Financeiro individual das empresas.
+
+### Funcionamento e integridade - 14/14
+- [x] Isolamento entre periodos.
+- [x] Preservacao do periodo apos cadastro.
+- [x] Preservacao do periodo apos edicao.
+- [x] Preservacao do periodo apos recebimento.
+- [x] Preservacao do periodo apos pagamento.
+- [x] Preservacao do periodo apos estorno.
+- [x] Paginacao por periodo.
+- [x] Preservacao do periodo ao trocar de aba.
+- [x] Coerencia dos indicadores.
+- [x] Ausencia de consulta automatica ao alterar datas.
+- [x] Periodos sem registros.
+- [x] Tema claro.
+- [x] Tema escuro.
+- [x] Telas menores.
+
+### Validacao tecnica
+- [x] npm run lint:web
+- [x] npm run build:web
+- [x] git diff --check sem erros.
+
+Os testes manuais foram executados pelo usuario.
+Nao representam cobertura automatizada ou teste de carga.

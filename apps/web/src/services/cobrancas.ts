@@ -1,4 +1,12 @@
-﻿import { calcularMensalidade } from "./calculoMensalidade";
+import {
+  validarIntervaloFinanceiro
+} from "../utils/periodoFinanceiro";
+
+import type {
+  IntervaloFinanceiro
+} from "../utils/periodoFinanceiro";
+
+import { calcularMensalidade } from "./calculoMensalidade";
 import type { Licenca } from "../types/licenca";
 
 import {
@@ -66,22 +74,29 @@ function valorValido(valor: number) {
 
 export async function listarCobrancas(
   empresaCodigo: string,
-  cursor?: QueryDocumentSnapshot<DocumentData>
+  cursor?: QueryDocumentSnapshot<DocumentData>,
+  periodo?: IntervaloFinanceiro
 ) {
   const referencia = cobrancasRef(empresaCodigo);
 
-  const consulta = cursor
-    ? query(
-        referencia,
-        orderBy("vencimento", "desc"),
-        startAfter(cursor),
-        limit(25)
-      )
-    : query(
-        referencia,
-        orderBy("vencimento", "desc"),
-        limit(25)
-      );
+  if (periodo && !validarIntervaloFinanceiro(periodo)) {
+    throw new Error("Informe um periodo valido.");
+  }
+
+  const filtrosPeriodo = periodo
+    ? [
+        where("vencimento", ">=", periodo.inicio),
+        where("vencimento", "<=", periodo.fim)
+      ]
+    : [];
+
+  const consulta = query(
+    referencia,
+    ...filtrosPeriodo,
+    orderBy("vencimento", "desc"),
+    ...(cursor ? [startAfter(cursor)] : []),
+    limit(25)
+  );
 
   const resultado = await getDocsFromServer(consulta);
 

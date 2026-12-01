@@ -1,4 +1,13 @@
 import {
+  validarIntervaloFinanceiro
+} from "../utils/periodoFinanceiro";
+
+import type {
+  IntervaloFinanceiro
+} from "../utils/periodoFinanceiro";
+
+import {
+  where,
   collection,
   doc,
   getDocsFromServer,
@@ -174,20 +183,27 @@ function validarDespesa(dados: DadosDespesa) {
 }
 
 export async function listarDespesas(
-  cursor?: QueryDocumentSnapshot<DocumentData>
+  cursor?: QueryDocumentSnapshot<DocumentData>,
+  periodo?: IntervaloFinanceiro
 ) {
-  const consulta = cursor
-    ? query(
-        despesasRef,
-        orderBy("vencimento", "desc"),
-        startAfter(cursor),
-        limit(TAMANHO_PAGINA)
-      )
-    : query(
-        despesasRef,
-        orderBy("vencimento", "desc"),
-        limit(TAMANHO_PAGINA)
-      );
+  if (periodo && !validarIntervaloFinanceiro(periodo)) {
+    throw new Error("Informe um periodo valido.");
+  }
+
+  const filtrosPeriodo = periodo
+    ? [
+        where("vencimento", ">=", periodo.inicio),
+        where("vencimento", "<=", periodo.fim)
+      ]
+    : [];
+
+  const consulta = query(
+    despesasRef,
+    ...filtrosPeriodo,
+    orderBy("vencimento", "desc"),
+    ...(cursor ? [startAfter(cursor)] : []),
+    limit(TAMANHO_PAGINA)
+  );
 
   const resultado = await getDocsFromServer(consulta);
 

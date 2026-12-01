@@ -87,3 +87,19 @@ O modulo financeiro basico esta em encerramento.
 Nao ampliar o escopo financeiro antes dos demais modulos.
 
 Proxima etapa funcional: 6.1 - Produtos e sistemas.
+
+---
+
+## Etapa 5.64 - Filtros financeiros (01/12/2026)
+
+- Implementado componente compartilhado de selecao de periodos.
+- Consulta diaria, semanal, mensal, anual e personalizada.
+- Navegacao entre periodos anteriores e futuros.
+- Integracao com receitas, despesas e cobrancas.
+- Consultas por vencimento diretamente no Firestore.
+- Removido carregamento inicial automatico das listagens financeiras alteradas.
+- Preservada a paginacao dos registros.
+- Homologacao manual: 32 de 32 testes aprovados pelo usuario.
+- Lint e build aprovados.
+- Modulo financeiro encerrado no escopo funcional atual.
+- Proxima etapa: cadastro e gerenciamento de produtos e sistemas.

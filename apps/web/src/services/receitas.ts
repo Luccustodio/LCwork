@@ -1,4 +1,13 @@
 import {
+  validarIntervaloFinanceiro
+} from "../utils/periodoFinanceiro";
+
+import type {
+  IntervaloFinanceiro
+} from "../utils/periodoFinanceiro";
+
+import {
+  where,
   collection,
   doc,
   query,
@@ -119,14 +128,29 @@ function validarReceita(dados: DadosReceita) {
 }
 
 export async function listarReceitas(
-  cursor?: QueryDocumentSnapshot<DocumentData>
+  cursor?: QueryDocumentSnapshot<DocumentData>,
+  periodo?: IntervaloFinanceiro
 ) {
   usuarioAtual();
 
-  const consulta = cursor
-    ? query(referencia, orderBy("vencimento", "desc"),
-        startAfter(cursor), limit(25))
-    : query(referencia, orderBy("vencimento", "desc"), limit(25));
+  if (periodo && !validarIntervaloFinanceiro(periodo)) {
+    throw new Error("Informe um periodo valido.");
+  }
+
+  const filtrosPeriodo = periodo
+    ? [
+        where("vencimento", ">=", periodo.inicio),
+        where("vencimento", "<=", periodo.fim)
+      ]
+    : [];
+
+  const consulta = query(
+    referencia,
+    ...filtrosPeriodo,
+    orderBy("vencimento", "desc"),
+    ...(cursor ? [startAfter(cursor)] : []),
+    limit(25)
+  );
 
   const resultado = await getDocsFromServer(consulta);
 

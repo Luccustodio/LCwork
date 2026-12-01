@@ -108,3 +108,14 @@ Atualizado em: 01/12/2026 14:16
 - Registros cancelados permanecem armazenados.
 - Indicadores excluem registros cancelados.
 - Demonstrativo gerencial nao equivale a balanco contabil.
+
+---
+
+## Complemento - Periodos financeiros
+
+- O intervalo de vencimento inclui as datas inicial e final.
+- Alterar o periodo invalida os registros e cursores anteriores.
+- Recebimentos, pagamentos e estornos nao alteram o vencimento original.
+- Os indicadores representam a situacao atual dos titulos consultados.
+- A consulta por vencimento nao representa fluxo de caixa por data de movimentacao.
+- O filtro nao modifica os registros armazenados.
