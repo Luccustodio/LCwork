@@ -1,4 +1,13 @@
-﻿import {
+import {
+  getAggregateFromServer,
+  sum,
+  getDocFromServer as consultarDespesaNoServidor
+} from "firebase/firestore";
+
+import { detalharPagamentoDespesa } from "../types/despesa";
+import { consultarControleEstornoDespesa } from "./estornosDespesas";
+
+import {
   collection,
   doc,
   getDocsFromServer,
@@ -186,5 +195,143 @@ export async function listarPagamentosDespesa(
     ),
     cursor: resultado.docs[resultado.docs.length - 1],
     possuiMais: resultado.docs.length === TAMANHO_PAGINA
+  };
+}
+
+
+export async function listarPagamentosDetalhadosDespesa(
+  despesaId: string,
+  cursor?: QueryDocumentSnapshot<DocumentData>
+) {
+  const resultado = await listarPagamentosDespesa(
+    despesaId,
+    cursor
+  );
+
+  const pagamentos = await Promise.all(
+    resultado.pagamentos.map(async pagamento => {
+      try {
+        const totalEstornado =
+          await consultarControleEstornoDespesa(
+            despesaId,
+            pagamento.id
+          );
+
+        return detalharPagamentoDespesa(
+          pagamento,
+          totalEstornado
+        );
+      } catch {
+        return detalharPagamentoDespesa(
+          pagamento,
+          null
+        );
+      }
+    })
+  );
+
+  return {
+    ...resultado,
+    pagamentos
+  };
+}
+
+
+export interface ResumoFinanceiroDespesa {
+  valorDespesaCentavos: number;
+  totalPagamentosCentavos: number;
+  totalEstornosCentavos: number;
+  totalLiquidoCentavos: number;
+  saldoCentavos: number;
+  cancelada: boolean;
+}
+
+export async function consultarResumoFinanceiroDespesa(
+  despesaId: string
+): Promise<ResumoFinanceiroDespesa> {
+  const despesaRef = doc(
+    centralDb,
+    "despesas",
+    despesaId
+  );
+
+  const anterior = await consultarDespesaNoServidor(despesaRef);
+
+  if (!anterior.exists()) {
+    throw new Error("Despesa não encontrada.");
+  }
+
+  const pagamentosRef = collection(
+    despesaRef,
+    "pagamentos"
+  );
+
+  const estornosRef = collection(
+    despesaRef,
+    "estornos"
+  );
+
+  const [pagamentos, estornos] = await Promise.all([
+    getAggregateFromServer(pagamentosRef, {
+      total: sum("valorCentavos")
+    }),
+    getAggregateFromServer(estornosRef, {
+      total: sum("valorCentavos")
+    })
+  ]);
+
+  const posterior = await consultarDespesaNoServidor(despesaRef);
+
+  if (!posterior.exists()) {
+    throw new Error("Despesa não encontrada.");
+  }
+
+  const antes = anterior.data();
+  const dados = posterior.data();
+
+  if (
+    antes.ultimaMovimentacaoId !== dados.ultimaMovimentacaoId ||
+    antes.valorCentavos !== dados.valorCentavos ||
+    antes.valorPagoCentavos !== dados.valorPagoCentavos ||
+    antes.saldoCentavos !== dados.saldoCentavos ||
+    antes.cancelada !== dados.cancelada
+  ) {
+    throw new Error(
+      "A despesa foi alterada durante a consulta. Tente novamente."
+    );
+  }
+
+  const totalPagamentos = pagamentos.data().total;
+  const totalEstornos = estornos.data().total;
+  const totalLiquido = totalPagamentos - totalEstornos;
+
+  const valores = [
+    totalPagamentos,
+    totalEstornos,
+    totalLiquido,
+    dados.valorCentavos,
+    dados.valorPagoCentavos,
+    dados.saldoCentavos
+  ];
+
+  if (
+    valores.some(valor =>
+      !Number.isSafeInteger(valor) || valor < 0
+    ) ||
+    totalLiquido !== dados.valorPagoCentavos ||
+    dados.valorCentavos - totalLiquido !== dados.saldoCentavos
+  ) {
+    throw new Error(
+      "Não foi possível confirmar a consistência do resumo financeiro."
+    );
+  }
+
+  return {
+    valorDespesaCentavos: dados.valorCentavos,
+    totalPagamentosCentavos: totalPagamentos,
+    totalEstornosCentavos: totalEstornos,
+    totalLiquidoCentavos: totalLiquido,
+    saldoCentavos: dados.saldoCentavos,
+    cancelada: dados.cancelada
   };
 }

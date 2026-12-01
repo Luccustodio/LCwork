@@ -1,3 +1,12 @@
+import {
+  consultarResumoFinanceiroDespesa
+} from "../../../services/pagamentosDespesas";
+
+import type {
+  ResumoFinanceiroDespesa
+} from "../../../services/pagamentosDespesas";
+
+import { situacoesPagamentoDespesa } from "../../../types/despesa";
 import HistoricoEstornosDespesa from "./HistoricoEstornosDespesa";
 import EstornoDespesaFormulario from "./EstornoDespesaFormulario";
 import { useEffect, useState } from "react";
@@ -10,14 +19,14 @@ import type {
 
 import type {
   Despesa,
-  PagamentoDespesa
+  PagamentoDespesaDetalhado
 } from "../../../types/despesa";
 
 import { formasPagamento } from "../../../types/cobranca";
 import { formatarMoeda } from "../../../types/licenca";
 
 import {
-  listarPagamentosDespesa
+  listarPagamentosDetalhadosDespesa
 } from "../../../services/pagamentosDespesas";
 
 interface Props {
@@ -31,7 +40,7 @@ export default function HistoricoDespesa({
   aoFechar,
   aoAtualizar
 }: Props) {
-  const [pagamentos, setPagamentos] = useState<PagamentoDespesa[]>([]);
+  const [pagamentos, setPagamentos] = useState<PagamentoDespesaDetalhado[]>([]);
   const [cursor, setCursor] = useState<
     QueryDocumentSnapshot<DocumentData> | undefined
   >();
@@ -41,10 +50,60 @@ export default function HistoricoDespesa({
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
+  const [resumo, setResumo] =
+    useState<ResumoFinanceiroDespesa | null>(null);
+
+  const [erroResumo, setErroResumo] = useState("");
+  const [tentativaResumo, setTentativaResumo] = useState(0);
+
   useEffect(() => {
     let cancelado = false;
 
-    listarPagamentosDespesa(despesa.id)
+    consultarResumoFinanceiroDespesa(despesa.id)
+      .then(resultado => {
+        if (!cancelado) {
+          setResumo(resultado);
+          setErroResumo("");
+        }
+      })
+      .catch(error => {
+        if (!cancelado) {
+          setResumo(null);
+          setErroResumo(
+            error instanceof Error
+              ? error.message
+              : "Não foi possível consultar o resumo."
+          );
+        }
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [despesa.id, tentativaResumo]);
+
+  function tentarResumoNovamente() {
+    setResumo(null);
+    setErroResumo("");
+    setTentativaResumo(anterior => anterior + 1);
+  }
+
+  const percentualQuitado = resumo &&
+    resumo.valorDespesaCentavos > 0
+      ? Math.min(
+          100,
+          Math.max(
+            0,
+            resumo.totalLiquidoCentavos /
+              resumo.valorDespesaCentavos * 100
+          )
+        )
+      : 0;
+
+  useEffect(() => {
+    let cancelado = false;
+
+    listarPagamentosDetalhadosDespesa(despesa.id)
       .then(resultado => {
         if (cancelado) return;
 
@@ -77,7 +136,7 @@ export default function HistoricoDespesa({
     setErro("");
 
     try {
-      const resultado = await listarPagamentosDespesa(
+      const resultado = await listarPagamentosDetalhadosDespesa(
         despesa.id,
         cursor
       );
@@ -141,28 +200,85 @@ export default function HistoricoDespesa({
         <div className="fornecedor-scroll">
           <div className="despesa-historico-conteudo">
 
-            <div className="despesa-resumo despesa-pagamento-resumo">
-              <div>
-                <small>Valor da despesa</small>
-                <strong>
-                  {formatarMoeda(despesa.valorCentavos)}
-                </strong>
-              </div>
+            {resumo ? (
+              <div className="despesa-resumo-acumulado">
+                <div className="despesa-resumo-grid">
+                  <div>
+                    <small>Valor da despesa</small>
+                    <strong>
+                      {formatarMoeda(resumo.valorDespesaCentavos)}
+                    </strong>
+                  </div>
 
-              <div>
-                <small>Total pago</small>
-                <strong>
-                  {formatarMoeda(despesa.valorPagoCentavos)}
-                </strong>
-              </div>
+                  <div>
+                    <small>Total de pagamentos</small>
+                    <strong>
+                      {formatarMoeda(resumo.totalPagamentosCentavos)}
+                    </strong>
+                  </div>
 
-              <div>
-                <small>Saldo pendente</small>
-                <strong>
-                  {formatarMoeda(despesa.saldoCentavos)}
-                </strong>
+                  <div className="pagamento-valor-estornado">
+                    <small>Total de estornos</small>
+                    <strong>
+                      {formatarMoeda(resumo.totalEstornosCentavos)}
+                    </strong>
+                  </div>
+
+                  <div className="pagamento-valor-liquido">
+                    <small>Total pago líquido</small>
+                    <strong>
+                      {formatarMoeda(resumo.totalLiquidoCentavos)}
+                    </strong>
+                  </div>
+                </div>
+
+                {resumo.cancelada ? (
+                  <div className="despesa-aviso">
+                    Despesa cancelada. O histórico financeiro
+                    permanece disponível para auditoria.
+                  </div>
+                ) : (
+                  <>
+                    <div className="despesa-quitacao-cabecalho">
+                      <span>Saldo pendente</span>
+                      <strong>
+                        {formatarMoeda(resumo.saldoCentavos)}
+                      </strong>
+                    </div>
+
+                    <progress
+                      className="despesa-quitacao-barra"
+                      value={percentualQuitado}
+                      max={100}
+                      aria-label="Percentual quitado"
+                    />
+
+                    <small>
+                      {percentualQuitado.toFixed(1)}% quitado
+                    </small>
+                  </>
+                )}
+
+                <small>
+                  Totais de todo o histórico, independentemente
+                  da quantidade de registros carregados.
+                </small>
               </div>
-            </div>
+            ) : erroResumo ? (
+              <div className="despesa-aviso" role="alert">
+                <p>{erroResumo}</p>
+                <button
+                  type="button"
+                  className="fornecedor-secundario"
+                  disabled={ocupado}
+                  onClick={tentarResumoNovamente}
+                >
+                  Tentar novamente
+                </button>
+              </div>
+            ) : (
+              <p>Consultando resumo financeiro...</p>
+            )}
 
             {despesa.responsavelPagamento === "cliente" && (
               <div className="despesa-aviso">
@@ -197,10 +313,46 @@ export default function HistoricoDespesa({
                     </strong>
                   </div>
 
-                  <span className="despesa-status paga">
-                    Registrado
+                  <span className={
+                    "despesa-status pagamento-" + item.situacao
+                  }>
+                    {situacoesPagamentoDespesa[item.situacao]}
                   </span>
                 </div>
+
+                <div className="pagamento-valores-individuais">
+                  <div>
+                    <small>Valor original</small>
+                    <strong>
+                      {formatarMoeda(item.valorCentavos)}
+                    </strong>
+                  </div>
+
+                  <div className="pagamento-valor-estornado">
+                    <small>Valor estornado</small>
+                    <strong>
+                      {item.totalEstornadoCentavos === null
+                        ? "Indisponível"
+                        : formatarMoeda(item.totalEstornadoCentavos)}
+                    </strong>
+                  </div>
+
+                  <div className="pagamento-valor-liquido">
+                    <small>Valor líquido</small>
+                    <strong>
+                      {item.valorLiquidoCentavos === null
+                        ? "Indisponível"
+                        : formatarMoeda(item.valorLiquidoCentavos)}
+                    </strong>
+                  </div>
+                </div>
+
+                {item.situacao === "indisponivel" && (
+                  <div className="despesa-aviso">
+                    Não foi possível confirmar os valores deste
+                    pagamento. Reabra o histórico para tentar novamente.
+                  </div>
+                )}
 
                 <div className="despesa-historico-dados">
                   <div>
@@ -245,13 +397,17 @@ export default function HistoricoDespesa({
                   <small>Registrado por: {item.criadoPor}</small>
                 </div>
 
-                <EstornoDespesaFormulario
-                  despesa={despesa}
-                  pagamento={item}
-                  ocupado={ocupado}
-                  aoOcupar={setOcupado}
-                  aoSalvar={aoAtualizar}
-                />
+                {!despesa.cancelada &&
+                  item.valorLiquidoCentavos !== null &&
+                  item.valorLiquidoCentavos > 0 && (
+                    <EstornoDespesaFormulario
+                      despesa={despesa}
+                      pagamento={item}
+                      ocupado={ocupado}
+                      aoOcupar={setOcupado}
+                      aoSalvar={aoAtualizar}
+                    />
+                  )}
 
               </article>
             ))}

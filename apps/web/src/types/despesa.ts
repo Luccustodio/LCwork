@@ -186,3 +186,59 @@ export interface EstornoDespesa {
   criadoEm: Timestamp;
   criadoPor: string;
 }
+
+
+export const situacoesPagamentoDespesa = {
+  registrado: "Registrado",
+  estornadoParcialmente: "Estornado parcialmente",
+  estornadoIntegralmente: "Estornado integralmente",
+  indisponivel: "Indisponível"
+} as const;
+
+export type SituacaoPagamentoDespesa =
+  keyof typeof situacoesPagamentoDespesa;
+
+export interface PagamentoDespesaDetalhado
+  extends PagamentoDespesa {
+  totalEstornadoCentavos: number | null;
+  valorLiquidoCentavos: number | null;
+  situacao: SituacaoPagamentoDespesa;
+}
+
+export function detalharPagamentoDespesa(
+  pagamento: PagamentoDespesa,
+  totalEstornado: number | null
+): PagamentoDespesaDetalhado {
+  if (
+    totalEstornado === null ||
+    !Number.isSafeInteger(totalEstornado) ||
+    !Number.isSafeInteger(pagamento.valorCentavos) ||
+    pagamento.valorCentavos <= 0 ||
+    totalEstornado < 0 ||
+    totalEstornado > pagamento.valorCentavos
+  ) {
+    return {
+      ...pagamento,
+      totalEstornadoCentavos: null,
+      valorLiquidoCentavos: null,
+      situacao: "indisponivel"
+    };
+  }
+
+  const valorLiquido =
+    pagamento.valorCentavos - totalEstornado;
+
+  const situacao: SituacaoPagamentoDespesa =
+    totalEstornado === 0
+      ? "registrado"
+      : valorLiquido === 0
+        ? "estornadoIntegralmente"
+        : "estornadoParcialmente";
+
+  return {
+    ...pagamento,
+    totalEstornadoCentavos: totalEstornado,
+    valorLiquidoCentavos: valorLiquido,
+    situacao
+  };
+}

@@ -536,3 +536,169 @@
 .admin-dark .despesa-estorno-status {
   color: #fca5a5;
 }
+
+
+/* SITUACOES INDIVIDUAIS DOS PAGAMENTOS */
+
+.despesa-status.pagamento-registrado {
+  background: rgba(22, 163, 74, .12);
+  color: #15803d;
+}
+
+.despesa-status.pagamento-estornadoParcialmente {
+  background: rgba(234, 179, 8, .12);
+  color: #a16207;
+}
+
+.despesa-status.pagamento-estornadoIntegralmente {
+  background: rgba(220, 38, 38, .12);
+  color: #dc2626;
+}
+
+.despesa-status.pagamento-indisponivel {
+  background: rgba(100, 116, 139, .12);
+  color: var(--admin-muted);
+}
+
+.admin-dark .despesa-status.pagamento-registrado {
+  color: #86efac;
+}
+
+.admin-dark .despesa-status.pagamento-estornadoParcialmente {
+  color: #fde047;
+}
+
+.admin-dark .despesa-status.pagamento-estornadoIntegralmente {
+  color: #fca5a5;
+}
+
+.despesa-historico-topo .despesa-status {
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .despesa-historico-topo {
+    flex-wrap: wrap;
+  }
+}
+
+
+/* VALORES INDIVIDUAIS DOS PAGAMENTOS */
+
+.pagamento-valores-individuais {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pagamento-valores-individuais > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+}
+
+.pagamento-valores-individuais strong {
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pagamento-valor-estornado strong {
+  color: #dc2626;
+}
+
+.pagamento-valor-liquido strong {
+  color: #15803d;
+}
+
+.admin-dark .pagamento-valor-estornado strong {
+  color: #fca5a5;
+}
+
+.admin-dark .pagamento-valor-liquido strong {
+  color: #86efac;
+}
+
+@media (max-width: 600px) {
+  .pagamento-valores-individuais {
+    grid-template-columns: 1fr;
+  }
+
+  .pagamento-valores-individuais > div {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+
+/* RESUMO FINANCEIRO ACUMULADO */
+
+.despesa-resumo-acumulado {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+}
+
+.despesa-resumo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.despesa-resumo-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+}
+
+.despesa-resumo-grid strong {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.despesa-quitacao-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.despesa-quitacao-barra {
+  width: 100%;
+  height: 12px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  accent-color: #16a34a;
+}
+
+.despesa-quitacao-barra::-webkit-progress-bar {
+  background: rgba(234, 179, 8, .22);
+  border-radius: 8px;
+}
+
+.despesa-quitacao-barra::-webkit-progress-value {
+  background: #16a34a;
+  border-radius: 8px;
+}
+
+.despesa-quitacao-barra::-moz-progress-bar {
+  background: #16a34a;
+}
+
+@media (max-width: 480px) {
+  .despesa-resumo-grid {
+    grid-template-columns: 1fr;
+  }
+}

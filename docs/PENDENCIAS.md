@@ -3,9 +3,9 @@
 ## Prioridade imediata
 
 - Testar efetivamente o bloqueio de edicao apos estorno integral.
-- Confirmar publicacao das regras atualizadas.
-- Lint e build concluidos nesta sessao.
-- Salvar alteracoes no GitHub.
+- Comparar integralmente as regras locais e publicadas.
+
+
 
 ## Financeiro
 

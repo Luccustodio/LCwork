@@ -30,14 +30,14 @@ os resultados ao ChatGPT.
 Desenvolvimento do painel administrativo da LC Solutions.
 Modulo financeiro geral, especificamente despesas.
 
-Ultima etapa funcional: 5.30.
+Ultima etapa concluida: 5.43.
 Historico detalhado de estornos confirmado pelo proprietario.
 
 Etapas 5.31 a 5.33:
 Estrutura e preenchimento inicial da documentacao.
 
-Ultimo commit confirmado antes da sessao:
-09d0ab1 - gerenciamento de despesas com exclusao justificada.
+Ultimo commit confirmado:
+fe12de0 - pagamentos e estornos de despesas e documentacao oficial.
 
 ## Arquivos da sessao atual
 
@@ -57,9 +57,10 @@ firebase/firestore.rules
 
 Protecao de edicao conferida nas tres camadas.
 Lint e build aprovados.
-Confirmar publicacao das regras.
-Realizar commit e push.
-Consultar git status antes de retomar.
+Commit e push confirmados.
+Repositorio limpo e sincronizado.
+Regras aparentemente publicadas; comparacao integral pendente.
+Retomar pela etapa 5.44.
 
 ## Proxima sessao funcional
 
