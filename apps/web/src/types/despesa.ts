@@ -1,4 +1,5 @@
-﻿import type { Timestamp } from "firebase/firestore";
+import type { DadosPagamento } from "./cobranca";
+import type { Timestamp } from "firebase/firestore";
 
 export const categoriasDespesa = {
   bancoDados: "Banco de dados",
@@ -104,6 +105,9 @@ export interface Despesa extends DadosDespesa {
 
   recorrenciaId?: string;
 
+  ultimaMovimentacaoId?: string;
+  ultimaMovimentacaoTipo?: "pagamento" | "estorno";
+
   criadoEm: Timestamp;
   criadoPor: string;
 
@@ -160,4 +164,25 @@ export function obterStatusDespesa(
   }
 
   return "pendente";
+}
+
+
+export interface PagamentoDespesa extends DadosPagamento {
+  id: string;
+  despesaId: string;
+  empresaCodigo: string | null;
+  responsavelPagamento: ResponsavelDespesa;
+  criadoEm: Timestamp;
+  criadoPor: string;
+}
+export interface EstornoDespesa {
+  id: string;
+  despesaId: string;
+  pagamentoId: string;
+  empresaCodigo: string | null;
+  responsavelPagamento: ResponsavelDespesa;
+  valorCentavos: number;
+  justificativa: string;
+  criadoEm: Timestamp;
+  criadoPor: string;
 }

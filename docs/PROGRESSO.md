@@ -1,0 +1,59 @@
+# Progresso do LCwork
+
+Atualizacao: 01/12/2026.
+
+## Implementado no painel administrativo
+
+- Estrutura web e layout administrativo.
+- Autenticacao administrativa.
+- Cadastro de empresas.
+- Cadastro de unidades.
+- Cadastro e gerenciamento de licencas.
+- Controle de acesso com historico.
+- Cobrancas e pagamentos de licencas.
+- Estornos de recebimentos.
+- Composicao financeira.
+- Descontos por vigencia.
+- Controle de reemissao de cobrancas.
+- Estrutura inicial do financeiro geral.
+- Cadastro de fornecedores.
+- Cadastro e cancelamento justificado de despesas.
+
+## Implementado na sessao atual
+
+- Pagamentos parciais e integrais de despesas.
+- Historico de pagamentos.
+- Estornos parciais e integrais.
+- Controle acumulado de estornos.
+- Historico detalhado de estornos.
+- Separacao de pagamentos LC e cliente.
+- Reforco das regras de edicao.
+- Estrutura inicial da documentacao oficial.
+
+Os fluxos de pagamento e estorno foram confirmados
+pelo proprietario em testes manuais.
+
+Protecao de edicao confirmada na interface, no servico e nas regras locais.
+Lint e build aprovados. Publicacao das regras e versionamento aguardam confirmacao.
+
+## Em desenvolvimento
+
+Financeiro geral da LC Solutions.
+
+## Proximas funcionalidades
+
+- Finalizacao dos detalhes do historico financeiro.
+- Recorrencias de despesas.
+- Contas a pagar e receber.
+- Indicadores financeiros consolidados.
+- Relatorios e balancos.
+- Cadastro de produtos e sistemas.
+- Contratos e aditivos.
+- Modulos e controle efetivo de acesso.
+- Suporte e administracao.
+- Infraestrutura multicliente.
+- Sistema web do RH.
+- Aplicativo de ponto.
+- Modulo comercial.
+
+A ordem pode ser ajustada mediante aprovacao.

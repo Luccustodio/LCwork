@@ -1,3 +1,6 @@
+import HistoricoDespesa from "./HistoricoDespesa";
+import { History } from "lucide-react";
+import PagamentoDespesaModal from "./PagamentoDespesaModal";
 import ExcluirDespesa from "./ExcluirDespesa";
 import { useEffect, useState } from "react";
 
@@ -63,6 +66,10 @@ export default function Despesas() {
   const [selecionada, setSelecionada] = useState<Despesa>();
 
   const [despesaExcluir, setDespesaExcluir] = useState<Despesa>();
+
+  const [despesaPagamento, setDespesaPagamento] = useState<Despesa>();
+
+  const [despesaHistorico, setDespesaHistorico] = useState<Despesa>();
 
   const hoje = dataAtualBrasil();
 
@@ -523,7 +530,7 @@ export default function Despesas() {
 
                       <td>
                         {!item.cancelada &&
-                          item.valorPagoCentavos === 0 && (
+                          item.valorPagoCentavos === 0 && !item.ultimaMovimentacaoId && (
                           <button
                             type="button"
                             className="fornecedor-secundario"
@@ -545,6 +552,35 @@ export default function Despesas() {
                           >
                             <Trash2 size={15} />
                             Excluir
+                          </button>
+                        )}
+
+                        {!item.cancelada &&
+                          item.saldoCentavos > 0 && (
+                          <button
+                            type="button"
+                            className="despesa-pagar"
+                            disabled={carregando}
+                            onClick={() => {
+                              setMensagem("");
+                              setDespesaPagamento(item);
+                            }}
+                          >
+                            <Wallet size={15} />
+                            Pagar
+                          </button>
+                        )}
+
+                        {(item.valorPagoCentavos > 0 ||
+                          item.ultimaMovimentacaoId) && (
+                          <button
+                            type="button"
+                            className="fornecedor-secundario despesa-historico-botao"
+                            disabled={carregando}
+                            onClick={() => setDespesaHistorico(item)}
+                          >
+                            <History size={15} />
+                            Histórico
                           </button>
                         )}
 
@@ -582,6 +618,30 @@ export default function Despesas() {
           )}
         </div>
       </section>
+
+      {despesaHistorico && (
+        <HistoricoDespesa
+          despesa={despesaHistorico}
+          aoFechar={() => setDespesaHistorico(undefined)}
+          aoAtualizar={() => {
+            setDespesaHistorico(undefined);
+            setMensagem("Estorno registrado com sucesso.");
+            void carregar();
+          }}
+        />
+      )}
+
+      {despesaPagamento && (
+        <PagamentoDespesaModal
+          despesa={despesaPagamento}
+          aoFechar={() => setDespesaPagamento(undefined)}
+          aoSalvar={() => {
+            setDespesaPagamento(undefined);
+            setMensagem("Pagamento registrado com sucesso.");
+            void carregar();
+          }}
+        />
+      )}
 
       {despesaExcluir && (
         <ExcluirDespesa

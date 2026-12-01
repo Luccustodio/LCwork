@@ -1,4 +1,4 @@
-﻿import {
+import {
   collection,
   doc,
   getDocsFromServer,
@@ -236,9 +236,15 @@ export async function salvarDespesa(
       );
     }
 
-    if (anterior && anterior.valorPagoCentavos > 0) {
+    if (
+      anterior &&
+      (
+        anterior.valorPagoCentavos > 0 ||
+        anterior.ultimaMovimentacaoId
+      )
+    ) {
       throw new Error(
-        "Despesas com pagamentos registrados não podem ser editadas."
+        "Despesas com histórico financeiro não podem ser editadas, mesmo após estorno integral."
       );
     }
 

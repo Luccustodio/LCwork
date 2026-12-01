@@ -1227,6 +1227,10 @@ service cloud.firestore {
         && request.resource.data.criadoPor == request.auth.uid;
 
       allow update: if superAdmin()
+        && !resource.data.keys().hasAny([
+          "ultimaMovimentacaoId",
+          "ultimaMovimentacaoTipo"
+        ])
         && despesaValida()
         && fornecedorDespesaValido(
           request.resource.data.fornecedorId,
@@ -1263,6 +1267,331 @@ service cloud.firestore {
         && request.resource.data.canceladaPor == request.auth.uid
         && request.resource.data.atualizadoEm == request.time
         && request.resource.data.atualizadoPor == request.auth.uid;
+
+      // ESTORNOS DE DESPESAS
+
+      function caminhoDespesaAtual() {
+        return /databases/$(database)/documents/despesas/$(despesaId);
+      }
+
+      function caminhoEstornoDespesa(id) {
+        return /databases/$(database)/documents/despesas/$(despesaId)/estornos/$(id);
+      }
+
+      function caminhoControleDespesa(id) {
+        return /databases/$(database)/documents/despesas/$(despesaId)/controleEstornos/$(id);
+      }
+
+      function totalEstornadoDespesa(id) {
+        let caminho = caminhoControleDespesa(id);
+
+        return exists(caminho)
+          ? get(caminho).data.totalEstornadoCentavos
+          : 0;
+      }
+
+      function despesaVinculadaAoEstorno(id, valor) {
+        let anterior = get(caminhoDespesaAtual()).data;
+        let novo = getAfter(caminhoDespesaAtual()).data;
+
+        return anterior.cancelada == false
+          && novo.cancelada == false
+          && novo.ultimaMovimentacaoId == id
+          && novo.ultimaMovimentacaoTipo == "estorno"
+          && novo.valorPagoCentavos ==
+            anterior.valorPagoCentavos - valor
+          && novo.saldoCentavos ==
+            anterior.saldoCentavos + valor
+          && novo.atualizadoEm == request.time
+          && novo.atualizadoPor == request.auth.uid;
+      }
+
+      function movimentoEstornoDespesaValido() {
+        let anterior = resource.data;
+        let novo = request.resource.data;
+        let id = novo.ultimaMovimentacaoId;
+        let caminho = caminhoEstornoDespesa(id);
+        let estorno = getAfter(caminho).data;
+
+        return anterior.cancelada == false
+          && novo.diff(anterior).affectedKeys().hasOnly([
+            "valorPagoCentavos",
+            "saldoCentavos",
+            "ultimaMovimentacaoId",
+            "ultimaMovimentacaoTipo",
+            "atualizadoEm",
+            "atualizadoPor"
+          ])
+          && id is string
+          && id.matches('^[A-Za-z0-9_-]{1,128}$')
+          && novo.ultimaMovimentacaoTipo == "estorno"
+          && !exists(caminho)
+          && existsAfter(caminho)
+          && estorno.id == id
+          && estorno.despesaId == despesaId
+          && estorno.criadoEm == request.time
+          && estorno.criadoPor == request.auth.uid
+          && valorDespesaValido(estorno.valorCentavos)
+          && estorno.valorCentavos > 0
+          && estorno.valorCentavos <= anterior.valorPagoCentavos
+          && valorDespesaValido(novo.valorPagoCentavos)
+          && valorDespesaValido(novo.saldoCentavos)
+          && novo.valorPagoCentavos ==
+            anterior.valorPagoCentavos - estorno.valorCentavos
+          && novo.saldoCentavos ==
+            anterior.saldoCentavos + estorno.valorCentavos
+          && novo.saldoCentavos ==
+            anterior.valorCentavos - novo.valorPagoCentavos
+          && novo.atualizadoEm == request.time
+          && novo.atualizadoPor == request.auth.uid;
+      }
+
+      allow update: if superAdmin()
+        && movimentoEstornoDespesaValido();
+
+      match /estornos/{estornoId} {
+
+        function estornoDespesaValido() {
+          let dados = request.resource.data;
+          let pagamento = get(
+            caminhoPagamentoDespesa(dados.pagamentoId)
+          ).data;
+
+          return dados.keys().hasOnly([
+            "id",
+            "despesaId",
+            "pagamentoId",
+            "empresaCodigo",
+            "responsavelPagamento",
+            "valorCentavos",
+            "justificativa",
+            "criadoEm",
+            "criadoPor"
+          ])
+          && dados.id == estornoId
+          && dados.despesaId == despesaId
+          && dados.pagamentoId is string
+          && dados.pagamentoId.matches('^[A-Za-z0-9_-]{1,128}$')
+          && dados.empresaCodigo == pagamento.empresaCodigo
+          && dados.responsavelPagamento ==
+            pagamento.responsavelPagamento
+          && valorDespesaValido(dados.valorCentavos)
+          && dados.valorCentavos > 0
+          && dados.justificativa is string
+          && dados.justificativa.size() > 0
+          && dados.justificativa.size() <= 2000
+          && dados.justificativa.matches('(?s).*\\S.*')
+          && dados.criadoEm == request.time
+          && dados.criadoPor == request.auth.uid;
+        }
+
+        function controleEstornoDespesaVinculado() {
+          let dados = request.resource.data;
+          let id = dados.pagamentoId;
+          let controle = getAfter(
+            caminhoControleDespesa(id)
+          ).data;
+
+          return controle.pagamentoId == id
+            && controle.ultimoEstornoId == estornoId
+            && controle.atualizadoEm == request.time
+            && controle.atualizadoPor == request.auth.uid
+            && controle.totalEstornadoCentavos ==
+              totalEstornadoDespesa(id) + dados.valorCentavos
+            && controle.totalEstornadoCentavos <=
+              get(caminhoPagamentoDespesa(id)).data.valorCentavos;
+        }
+
+        allow get, list: if superAdmin();
+
+        allow create: if superAdmin()
+          && estornoDespesaValido()
+          && controleEstornoDespesaVinculado()
+          && despesaVinculadaAoEstorno(
+            estornoId,
+            request.resource.data.valorCentavos
+          );
+
+        allow update, delete: if false;
+      }
+
+      match /controleEstornos/{pagamentoId} {
+
+        function controleDespesaValido() {
+          let dados = request.resource.data;
+          let caminho = caminhoEstornoDespesa(
+            dados.ultimoEstornoId
+          );
+          let estorno = getAfter(caminho).data;
+
+          return dados.keys().hasOnly([
+            "pagamentoId",
+            "totalEstornadoCentavos",
+            "ultimoEstornoId",
+            "atualizadoEm",
+            "atualizadoPor"
+          ])
+          && dados.pagamentoId == pagamentoId
+          && dados.ultimoEstornoId is string
+          && dados.ultimoEstornoId.matches('^[A-Za-z0-9_-]{1,128}$')
+          && valorDespesaValido(dados.totalEstornadoCentavos)
+          && dados.totalEstornadoCentavos > 0
+          && dados.atualizadoEm == request.time
+          && dados.atualizadoPor == request.auth.uid
+          && !exists(caminho)
+          && existsAfter(caminho)
+          && estorno.pagamentoId == pagamentoId
+          && estorno.criadoEm == request.time
+          && dados.totalEstornadoCentavos ==
+            totalEstornadoDespesa(pagamentoId)
+              + estorno.valorCentavos
+          && dados.totalEstornadoCentavos <=
+            get(
+              caminhoPagamentoDespesa(pagamentoId)
+            ).data.valorCentavos
+          && despesaVinculadaAoEstorno(
+            dados.ultimoEstornoId,
+            estorno.valorCentavos
+          );
+        }
+
+        allow get, list: if superAdmin();
+
+        allow create, update: if superAdmin()
+          && controleDespesaValido();
+
+        allow delete: if false;
+      }
+
+
+      // Pagamentos de despesas vinculados a uma transacao atomica.
+
+      function caminhoPagamentoDespesa(pagamentoId) {
+        return /databases/$(database)/documents/despesas/$(despesaId)/pagamentos/$(pagamentoId);
+      }
+
+      function movimentacaoPagamentoDespesaValida() {
+        let anterior = resource.data;
+        let novo = request.resource.data;
+        let pagamentoId = novo.ultimaMovimentacaoId;
+        let caminho = caminhoPagamentoDespesa(pagamentoId);
+        let pagamento = getAfter(caminho).data;
+
+        return anterior.cancelada == false
+          && novo.diff(anterior).affectedKeys().hasOnly([
+            "valorPagoCentavos",
+            "saldoCentavos",
+            "ultimaMovimentacaoId",
+            "ultimaMovimentacaoTipo",
+            "atualizadoEm",
+            "atualizadoPor"
+          ])
+          && pagamentoId is string
+          && pagamentoId.matches('^[A-Za-z0-9_-]{1,128}$')
+          && novo.ultimaMovimentacaoTipo == "pagamento"
+          && !exists(caminho)
+          && existsAfter(caminho)
+          && pagamento.id == pagamentoId
+          && pagamento.despesaId == despesaId
+          && pagamento.criadoEm == request.time
+          && pagamento.criadoPor == request.auth.uid
+          && valorDespesaValido(pagamento.valorCentavos)
+          && pagamento.valorCentavos > 0
+          && pagamento.valorCentavos <= anterior.saldoCentavos
+          && valorDespesaValido(novo.valorPagoCentavos)
+          && valorDespesaValido(novo.saldoCentavos)
+          && novo.valorPagoCentavos ==
+            anterior.valorPagoCentavos + pagamento.valorCentavos
+          && novo.saldoCentavos ==
+            anterior.saldoCentavos - pagamento.valorCentavos
+          && novo.saldoCentavos ==
+            anterior.valorCentavos - novo.valorPagoCentavos
+          && novo.atualizadoEm == request.time
+          && novo.atualizadoPor == request.auth.uid;
+      }
+
+      allow update: if superAdmin()
+        && movimentacaoPagamentoDespesaValida();
+
+      match /pagamentos/{pagamentoId} {
+
+        function pagamentoDespesaValido() {
+          let dados = request.resource.data;
+          let caminho = /databases/$(database)/documents/despesas/$(despesaId);
+          let anterior = get(caminho).data;
+          let novo = getAfter(caminho).data;
+
+          return dados.keys().hasAll([
+            "id",
+            "despesaId",
+            "empresaCodigo",
+            "responsavelPagamento",
+            "valorCentavos",
+            "dataPagamento",
+            "formaPagamento",
+            "referencia",
+            "observacoes",
+            "criadoEm",
+            "criadoPor"
+          ])
+          && dados.keys().hasOnly([
+            "id",
+            "despesaId",
+            "empresaCodigo",
+            "responsavelPagamento",
+            "valorCentavos",
+            "dataPagamento",
+            "formaPagamento",
+            "referencia",
+            "observacoes",
+            "criadoEm",
+            "criadoPor"
+          ])
+          && dados.id == pagamentoId
+          && pagamentoId.matches('^[A-Za-z0-9_-]{1,128}$')
+          && dados.despesaId == despesaId
+          && anterior.cancelada == false
+          && novo.cancelada == false
+          && dados.empresaCodigo == anterior.empresaCodigo
+          && dados.responsavelPagamento ==
+            anterior.responsavelPagamento
+          && valorDespesaValido(dados.valorCentavos)
+          && dados.valorCentavos > 0
+          && dados.valorCentavos <= anterior.saldoCentavos
+          && dados.dataPagamento is string
+          && dados.dataPagamento.matches(
+            '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'
+          )
+          && dados.formaPagamento in [
+            "pix",
+            "boleto",
+            "transferencia",
+            "dinheiro",
+            "cartao",
+            "outros"
+          ]
+          && textoDespesaValido(dados.referencia, 200)
+          && textoDespesaValido(dados.observacoes, 2000)
+          && dados.criadoEm == request.time
+          && dados.criadoPor == request.auth.uid
+          && novo.ultimaMovimentacaoId == pagamentoId
+          && novo.ultimaMovimentacaoTipo == "pagamento"
+          && novo.valorPagoCentavos ==
+            anterior.valorPagoCentavos + dados.valorCentavos
+          && novo.saldoCentavos ==
+            anterior.saldoCentavos - dados.valorCentavos
+          && novo.atualizadoEm == request.time
+          && novo.atualizadoPor == request.auth.uid;
+        }
+
+        allow get, list: if superAdmin();
+
+        allow create: if superAdmin()
+          && pagamentoDespesaValido();
+
+        allow update, delete: if false;
+      }
+
 
       allow delete: if false;
     }

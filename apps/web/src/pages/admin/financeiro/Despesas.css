@@ -265,3 +265,274 @@
   overflow-wrap: anywhere;
 }
 
+
+/* PAGAMENTOS DE DESPESAS */
+
+.despesa-pagar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-left: 8px;
+  padding: 10px 14px;
+  min-height: 40px;
+  border: 1px solid rgba(22, 163, 74, .35);
+  border-radius: 8px;
+  background: rgba(22, 163, 74, .08);
+  color: #15803d;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.despesa-pagar:hover:not(:disabled) {
+  background: #15803d;
+  color: #fff;
+}
+
+.despesa-pagar:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.admin-dark .despesa-pagar {
+  color: #86efac;
+}
+
+.admin-dark .despesa-pagar:hover:not(:disabled) {
+  color: #fff;
+}
+
+.despesa-pagamento-modal {
+  max-width: 700px;
+  height: min(850px, calc(100dvh - 40px));
+}
+
+.despesa-pagamento-resumo {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.despesa-pagamento-resumo > div:first-child strong {
+  font-size: 19px;
+}
+
+.despesa-pagamento-modal .despesa-aviso p {
+  margin: 8px 0 0;
+}
+
+@media (max-width: 600px) {
+  .despesa-pagamento-resumo {
+    grid-template-columns: 1fr;
+  }
+
+  .despesa-pagamento-modal {
+    height: calc(100dvh - 20px);
+  }
+}
+
+/* HISTORICO DE PAGAMENTOS DE DESPESAS */
+
+.despesa-historico-botao {
+  margin-left: 8px;
+}
+
+.despesa-historico-modal {
+  max-width: 800px;
+  height: min(850px, calc(100dvh - 40px));
+}
+
+.despesa-historico-conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+}
+
+.despesa-historico-conteudo h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.despesa-historico-item {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-bg);
+  overflow-wrap: anywhere;
+}
+
+.despesa-historico-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.despesa-historico-topo > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.despesa-historico-topo strong {
+  color: #15803d;
+  font-size: 24px;
+}
+
+.admin-dark .despesa-historico-topo strong {
+  color: #86efac;
+}
+
+.despesa-historico-item small {
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+.despesa-historico-dados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.despesa-historico-dados > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.despesa-historico-observacoes p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  font-size: 14px;
+}
+
+.despesa-historico-auditoria {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--admin-border);
+}
+
+@media (max-width: 600px) {
+  .despesa-historico-dados {
+    grid-template-columns: 1fr;
+  }
+
+  .despesa-historico-conteudo {
+    padding: 14px;
+  }
+
+  .despesa-historico-modal {
+    height: calc(100dvh - 20px);
+  }
+}
+
+/* FORMULARIO DE ESTORNO DE DESPESAS */
+
+.despesa-estorno-container {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--admin-border);
+}
+
+.despesa-estorno-container > button {
+  align-self: flex-start;
+  margin-left: 0;
+}
+
+.despesa-estorno-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid rgba(220, 38, 38, .25);
+  border-radius: 10px;
+  background: rgba(220, 38, 38, .025);
+}
+
+.despesa-estorno-formulario label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.despesa-estorno-formulario input,
+.despesa-estorno-formulario textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  background: var(--admin-bg);
+  color: inherit;
+  font: inherit;
+}
+
+.despesa-estorno-formulario textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.despesa-estorno-acoes {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.despesa-estorno-acoes button {
+  margin-left: 0;
+}
+
+.despesa-estorno-formulario button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* HISTORICO DETALHADO DOS ESTORNOS */
+
+.despesa-estornos-listagem {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--admin-border);
+}
+
+.despesa-estorno-item {
+  border-color: rgba(220, 38, 38, .3);
+  background: rgba(220, 38, 38, .035);
+}
+
+.despesa-estorno-item .despesa-historico-topo strong {
+  color: #dc2626;
+}
+
+.admin-dark .despesa-estorno-item .despesa-historico-topo strong {
+  color: #fca5a5;
+}
+
+.despesa-estorno-status {
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: rgba(220, 38, 38, .12);
+  color: #dc2626;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-dark .despesa-estorno-status {
+  color: #fca5a5;
+}
