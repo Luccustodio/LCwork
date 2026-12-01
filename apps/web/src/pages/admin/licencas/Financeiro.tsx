@@ -1,4 +1,4 @@
-﻿import { calcularMensalidade } from "../../../services/calculoMensalidade";
+import { calcularMensalidade } from "../../../services/calculoMensalidade";
 import HistoricoFinanceiro from "./HistoricoFinanceiro";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -416,7 +416,7 @@ export default function Financeiro({ licenca }: { licenca: Licenca }) {
                 <th>Vencimento</th>
                 <th>Valor líquido</th>
                 <th>Recebido</th>
-                <th>Saldo</th>
+                <th>Saldo pendente</th>
                 <th>Situação</th>
                 <th>Ações</th>
               </tr>

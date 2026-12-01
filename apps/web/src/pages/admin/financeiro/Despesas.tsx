@@ -460,7 +460,7 @@ export default function Despesas() {
                   <th>Vencimento</th>
                   <th>Valor</th>
                   <th>Pago</th>
-                  <th>Saldo</th>
+                  <th>Saldo pendente</th>
                   <th>Situação</th>
                   <th>Ações</th>
                 </tr>

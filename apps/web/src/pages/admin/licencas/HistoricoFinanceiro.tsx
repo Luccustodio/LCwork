@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Undo2, ArrowDownLeft } from "lucide-react";
 
 import type {
@@ -281,7 +281,7 @@ export default function HistoricoFinanceiro({
           <strong>{formatarMoeda(cobranca.valorPagoCentavos)}</strong>
         </div>
         <div>
-          <small>Saldo a receber</small>
+          <small>Saldo pendente</small>
           <strong>
             {formatarMoeda(cobranca.cancelada ? 0 : cobranca.saldoCentavos)}
           </strong>

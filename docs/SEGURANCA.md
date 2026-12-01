@@ -47,3 +47,36 @@ A interface nao substitui as regras do banco.
 Nao armazenar credenciais no GitHub.
 Nao declarar conformidade legal sem validacao especializada.
 Nao considerar regras locais como publicadas sem confirmacao.
+
+
+---
+
+# Registro de encerramento financeiro - 5.63
+
+Atualizado em: 01/12/2026 14:16
+
+## Seguranca das receitas e clientes avulsos
+
+Regras adicionadas ao arquivo firebase/firestore.rules.
+
+Acesso exclusivo aos superadministradores autorizados da LC.
+
+As regras contemplam:
+
+- Validacao dos campos cadastrais.
+- Validacao dos valores financeiros.
+- Vinculo entre receita e cliente.
+- Preservacao dos dados de criacao.
+- Protecao contra exclusao definitiva.
+- Vinculo transacional entre recebimento e saldo.
+- Vinculo transacional entre estorno, saldo e controle acumulado.
+- Imutabilidade dos recebimentos e estornos originais.
+- Registro de usuario responsavel e timestamps.
+
+A homologacao funcional inicial foi relatada como satisfatoria.
+
+A comparacao integral das regras publicadas com o arquivo
+local e os testes automatizados de seguranca permanecem pendentes.
+
+A validacao cronologica completa das datas permanece no
+servico TypeScript. As regras verificam o formato das datas.

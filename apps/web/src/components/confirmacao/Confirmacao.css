@@ -1,0 +1,217 @@
+.lc-confirmacao {
+  --lc-modal-fundo: #ffffff;
+  --lc-modal-texto: #102438;
+  --lc-modal-secundario: #64748b;
+  --lc-modal-borda: #e2e8f0;
+  --lc-modal-destaque: #102438;
+  --lc-modal-suave: #e8eef5;
+  --lc-modal-cartao: #f8fafc;
+
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 26px;
+  overflow-y: auto;
+  border: 1px solid var(--lc-modal-borda);
+  border-radius: 18px;
+  background: var(--lc-modal-fundo);
+  color: var(--lc-modal-texto);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .25);
+  font-family: inherit;
+}
+
+.lc-confirmacao[open] {
+  animation: lc-confirmacao-entrada .16s ease-out;
+}
+
+.lc-confirmacao::backdrop {
+  background: rgba(8, 17, 32, .58);
+  backdrop-filter: blur(3px);
+}
+
+.lc-confirmacao-sucesso {
+  --lc-modal-destaque: #15803d;
+  --lc-modal-suave: #dcfce7;
+}
+
+.lc-confirmacao-perigo {
+  --lc-modal-destaque: #b91c1c;
+  --lc-modal-suave: #fee2e2;
+}
+
+.lc-confirmacao-dark {
+  color-scheme: dark;
+  --lc-modal-fundo: #1b2637;
+  --lc-modal-texto: #f8fafc;
+  --lc-modal-secundario: #94a3b8;
+  --lc-modal-borda: #334155;
+  --lc-modal-cartao: #111827;
+  --lc-modal-destaque: #93c5fd;
+  --lc-modal-suave: #243b55;
+}
+
+.lc-confirmacao-dark.lc-confirmacao-sucesso {
+  --lc-modal-destaque: #4ade80;
+  --lc-modal-suave: #163b2c;
+}
+
+.lc-confirmacao-dark.lc-confirmacao-perigo {
+  --lc-modal-destaque: #f87171;
+  --lc-modal-suave: #48262e;
+}
+
+.lc-confirmacao-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.lc-confirmacao-icone {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--lc-modal-suave);
+  color: var(--lc-modal-destaque);
+}
+
+.lc-confirmacao-fechar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lc-modal-secundario);
+  cursor: pointer;
+}
+
+.lc-confirmacao h2 {
+  margin: 0 0 10px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--lc-modal-texto);
+}
+
+.lc-confirmacao p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--lc-modal-secundario);
+}
+
+.lc-confirmacao-valor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid var(--lc-modal-borda);
+  border-radius: 12px;
+  background: var(--lc-modal-cartao);
+}
+
+.lc-confirmacao-valor small {
+  color: var(--lc-modal-secundario);
+  font-size: 12px;
+}
+
+.lc-confirmacao-valor strong {
+  color: var(--lc-modal-destaque);
+  font-size: 27px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.lc-confirmacao-rodape {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--lc-modal-borda);
+}
+
+.lc-confirmacao-rodape button {
+  min-height: 42px;
+  padding: 11px 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter .15s;
+}
+
+.lc-confirmacao-rodape button:hover {
+  filter: brightness(.92);
+}
+
+.lc-confirmacao button:focus-visible {
+  outline: 3px solid var(--lc-modal-destaque);
+  outline-offset: 3px;
+}
+
+.lc-confirmacao button.lc-confirmacao-cancelar {
+  border-color: var(--lc-modal-borda);
+  background: var(--lc-modal-fundo);
+  color: var(--lc-modal-texto);
+}
+
+.lc-confirmacao button.lc-confirmacao-confirmar {
+  background: #102438;
+  color: #ffffff;
+}
+
+.lc-confirmacao-sucesso button.lc-confirmacao-confirmar {
+  background: #15803d;
+}
+
+.lc-confirmacao-perigo button.lc-confirmacao-confirmar {
+  background: #b91c1c;
+}
+
+.lc-confirmacao-dark.lc-confirmacao-normal
+button.lc-confirmacao-confirmar {
+  background: #2563eb;
+}
+
+@keyframes lc-confirmacao-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .lc-confirmacao {
+    padding: 20px;
+  }
+
+  .lc-confirmacao-rodape {
+    flex-direction: column-reverse;
+  }
+
+  .lc-confirmacao-rodape button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-confirmacao[open] {
+    animation: none;
+  }
+}

@@ -173,3 +173,27 @@ Permissoes personalizaveis, respeitando hierarquia e unidades.
 
 Este levantamento inicial deve ser refinado com as decisoes
 detalhadas recuperadas das conversas de planejamento.
+
+
+---
+
+# Registro de encerramento financeiro - 5.63
+
+Atualizado em: 01/12/2026 14:16
+
+## Requisitos implementados - Etapas 5.55 a 5.63
+
+- Cadastro e gerenciamento de clientes avulsos.
+- Receitas vinculadas a empresas cadastradas.
+- Receitas vinculadas a clientes avulsos.
+- Receitas sem vinculo cadastral.
+- Categorias de receitas e descontos individuais.
+- Recebimentos parciais e integrais.
+- Estornos parciais e integrais com justificativa.
+- Cancelamento de receitas sem saldo recebido.
+- Preservacao dos registros financeiros originais.
+- Historico financeiro paginado.
+- Consolidacao das receitas e cobrancas de licencas.
+- Demonstrativo financeiro gerencial por vencimento.
+- Componente compartilhado de confirmacao.
+- Padronizacao da nomenclatura Saldo pendente.

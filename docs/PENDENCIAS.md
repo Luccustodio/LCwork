@@ -51,3 +51,41 @@
 A documentacao inicial foi reconstruida a partir das decisoes
 disponiveis e da estrutura Git informada pelo proprietario.
 Ainda requer revisao detalhada de requisitos e codigo existente.
+
+
+---
+
+# Registro de encerramento financeiro - 5.63
+
+Atualizado em: 01/12/2026 14:16
+
+## Pendencias financeiras adiadas
+
+- Fluxo de caixa por data efetiva de movimentacao.
+- Relatorios financeiros avancados e exportacoes.
+- Despesas e receitas recorrentes automatizadas.
+- Integracao bancaria e emissao de notas fiscais.
+- Contratos e aditivos comerciais.
+- Pesquisa paginada nos seletores de clientes e empresas.
+- Resumo acumulado de estornos por recebimento.
+- Acoes diretas em todas as tabelas consolidadas.
+- Integracao das linhas individuais das receitas nas
+  tabelas consolidadas.
+- Testes automatizados de seguranca.
+- Otimizacao do tamanho do bundle JavaScript.
+- Revisao do tema automatico do modal compartilhado.
+- Auditoria detalhada das edicoes cadastrais.
+
+Essas pendencias nao impedem o desenvolvimento dos proximos
+modulos administrativos, mas devem permanecer documentadas.
+
+Prioridades seguintes:
+
+1. Produtos e sistemas.
+2. Modulos e licenciamento efetivo.
+3. Administradores e permissoes.
+4. Suporte tecnico.
+5. Auditoria e notificacoes.
+6. Dashboard administrativo.
+7. Portal empresarial e RH.
+8. Aplicativo de funcionarios e gestores.

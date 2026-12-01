@@ -41,3 +41,22 @@ Posteriormente: sistema RH e aplicativo.
 
 O projeto LCwork e independente do sistema de mobilidade
 desenvolvido pela LC Solutions.
+
+
+---
+
+# Registro de encerramento financeiro - 5.63
+
+Atualizado em: 01/12/2026 14:16
+
+## Atualizacao - Modulo financeiro
+
+O painel administrativo da LC Solutions possui gerenciamento
+financeiro proprio, independente do controle de ponto dos clientes.
+
+O financeiro contempla empresas licenciadas, clientes avulsos,
+fornecedores, receitas, despesas, recebimentos, pagamentos,
+descontos, estornos e demonstrativos gerenciais.
+
+O modulo financeiro avancado nao e prioridade neste momento.
+O desenvolvimento deve prosseguir para produtos e sistemas.

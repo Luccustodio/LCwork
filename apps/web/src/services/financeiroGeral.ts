@@ -11,9 +11,11 @@ import { dataValida } from "../types/cobranca";
 
 import type { Cobranca } from "../types/cobranca";
 import type { Despesa } from "../types/despesa";
+import type { Receita } from "../types/receita";
 
 export interface DadosFinanceiroGeral {
   cobrancas: Cobranca[];
+  receitas: Receita[];
   despesas: Despesa[];
   empresas: string[];
   consultadoEm: Date;
@@ -65,6 +67,24 @@ export async function consultarFinanceiroGeral(
     id: item.id
   }) as Despesa);
 
+  const receitasResultado = await getDocsFromServer(
+    query(
+      collection(centralDb, "receitas"),
+      where("vencimento", ">=", inicio),
+      where("vencimento", "<=", fim),
+      limit(LIMITE_REGISTROS + 1)
+    )
+  );
+
+  if (receitasResultado.size > LIMITE_REGISTROS) {
+    throw new Error("Selecione um período menor para as receitas.");
+  }
+
+  const receitas = receitasResultado.docs.map(item => ({
+    ...item.data(),
+    id: item.id
+  }) as Receita);
+
   const cobrancas: Cobranca[] = [];
 
   for (const empresaCodigo of empresas) {
@@ -99,12 +119,13 @@ export async function consultarFinanceiroGeral(
     cobrancas,
     despesas,
     empresas,
+    receitas,
     consultadoEm: new Date()
   };
 }
 
 export function calcularIndicadoresFinanceiros(
-  cobrancas: Cobranca[],
+  cobrancas: (Cobranca | Receita)[],
   despesas: Despesa[]
 ) {
   const receitas = cobrancas.filter(item => !item.cancelada);

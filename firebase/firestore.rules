@@ -1597,6 +1597,459 @@ service cloud.firestore {
     }
 
 
+
+    // CLIENTES AVULSOS E RECEITAS INDEPENDENTES
+
+    function rfTexto(valor, maximo) {
+      return valor is string && valor.size() <= maximo;
+    }
+
+    function rfObrigatorio(valor, maximo) {
+      return rfTexto(valor, maximo)
+        && valor.matches('(?s).*\\S.*');
+    }
+
+    function rfValor(valor) {
+      return valor is int
+        && valor >= 0
+        && valor <= 99999999999;
+    }
+
+    function rfId(id) {
+      return id is string
+        && id.matches('^[A-Za-z0-9]{20}$');
+    }
+
+    function rfData(valor) {
+      return valor is string
+        && valor.matches(
+          '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'
+        );
+    }
+
+    function rfAtualizacao(dados) {
+      return dados.atualizadoEm == request.time
+        && dados.atualizadoPor == request.auth.uid;
+    }
+
+    function rfCriacao(dados) {
+      return dados.criadoEm == request.time
+        && dados.criadoPor == request.auth.uid;
+    }
+
+    match /clientesAvulsos/{clienteId} {
+
+      function clienteAvulsoValido() {
+        let d = request.resource.data;
+
+        return rfId(clienteId)
+          && d.keys().hasOnly([
+            "nome", "tipoPessoa", "documento",
+            "responsavel", "telefone", "email",
+            "observacoes", "ativo",
+            "criadoEm", "criadoPor",
+            "atualizadoEm", "atualizadoPor"
+          ])
+          && rfObrigatorio(d.nome, 200)
+          && d.tipoPessoa in ["fisica", "juridica"]
+          && rfTexto(d.documento, 30)
+          && rfTexto(d.responsavel, 200)
+          && rfTexto(d.telefone, 30)
+          && rfTexto(d.email, 200)
+          && rfTexto(d.observacoes, 5000)
+          && d.ativo is bool
+          && rfAtualizacao(d);
+      }
+
+      allow get, list: if superAdmin();
+
+      allow create: if superAdmin()
+        && clienteAvulsoValido()
+        && rfCriacao(request.resource.data);
+
+      allow update: if superAdmin()
+        && clienteAvulsoValido()
+        && request.resource.data.criadoEm == resource.data.criadoEm
+        && request.resource.data.criadoPor == resource.data.criadoPor;
+
+      allow delete: if false;
+    }
+
+    match /receitas/{receitaId} {
+
+      function caminhoReceita() {
+        return /databases/$(database)/documents/receitas/$(receitaId);
+      }
+
+      function caminhoRecebimento(id) {
+        return /databases/$(database)/documents/receitas/$(receitaId)/pagamentos/$(id);
+      }
+
+      function caminhoEstornoReceita(id) {
+        return /databases/$(database)/documents/receitas/$(receitaId)/estornos/$(id);
+      }
+
+      function caminhoControleReceita(id) {
+        return /databases/$(database)/documents/receitas/$(receitaId)/controleEstornos/$(id);
+      }
+
+      function totalEstornadoReceita(id) {
+        return exists(caminhoControleReceita(id))
+          ? get(caminhoControleReceita(id)).data.totalEstornadoCentavos
+          : 0;
+      }
+
+      function vinculoReceitaValido(d, anterior) {
+        return (
+          d.vinculo == "semVinculo"
+          && d.empresaCodigo == null
+          && d.clienteAvulsoId == null
+          && d.nomeCliente == "Sem vínculo"
+        ) || (
+          d.vinculo == "empresa"
+          && d.empresaCodigo is string
+          && d.empresaCodigo.matches('^[A-Z0-9-]{3,30}$')
+          && d.clienteAvulsoId == null
+          && exists(
+            /databases/$(database)/documents/empresas/$(d.empresaCodigo)
+          )
+          && (
+            (
+              anterior != null
+              && anterior.empresaCodigo == d.empresaCodigo
+              && d.nomeCliente == anterior.nomeCliente
+            ) || (
+              (anterior == null ||
+                anterior.empresaCodigo != d.empresaCodigo)
+              && d.nomeCliente == get(
+                /databases/$(database)/documents/empresas/$(d.empresaCodigo)
+              ).data.nomeFantasia
+            )
+          )
+        ) || (
+          d.vinculo == "clienteAvulso"
+          && d.empresaCodigo == null
+          && rfId(d.clienteAvulsoId)
+          && exists(
+            /databases/$(database)/documents/clientesAvulsos/$(d.clienteAvulsoId)
+          )
+          && (
+            (
+              anterior != null
+              && anterior.clienteAvulsoId == d.clienteAvulsoId
+              && d.nomeCliente == anterior.nomeCliente
+            ) || (
+              (anterior == null ||
+                anterior.clienteAvulsoId != d.clienteAvulsoId)
+              && get(
+                /databases/$(database)/documents/clientesAvulsos/$(d.clienteAvulsoId)
+              ).data.ativo == true
+              && d.nomeCliente == get(
+                /databases/$(database)/documents/clientesAvulsos/$(d.clienteAvulsoId)
+              ).data.nome
+            )
+          )
+        );
+      }
+
+      function receitaCadastralValida(anterior) {
+        let d = request.resource.data;
+
+        return rfId(receitaId)
+          && d.keys().hasOnly([
+            "vinculo", "empresaCodigo", "clienteAvulsoId",
+            "nomeCliente", "descricao", "categoria",
+            "produtoCodigo", "competencia", "vencimento",
+            "valorOriginalCentavos", "descontoCentavos",
+            "valorLiquidoCentavos", "valorPagoCentavos",
+            "saldoCentavos", "notaFiscal", "observacoes",
+            "cancelada", "motivoCancelamento",
+            "criadoEm", "criadoPor",
+            "atualizadoEm", "atualizadoPor"
+          ])
+          && vinculoReceitaValido(d, anterior)
+          && rfObrigatorio(d.nomeCliente, 200)
+          && rfObrigatorio(d.descricao, 200)
+          && d.categoria in [
+            "mensalidade", "implantacao", "software",
+            "website", "suporte", "consultoria",
+            "licenciamento", "servicos", "outros"
+          ]
+          && d.produtoCodigo == null
+          && d.competencia is string
+          && d.competencia.matches(
+            '^[0-9]{4}-(0[1-9]|1[0-2])$'
+          )
+          && rfData(d.vencimento)
+          && rfTexto(d.notaFiscal, 100)
+          && rfTexto(d.observacoes, 5000)
+          && rfValor(d.valorOriginalCentavos)
+          && d.valorOriginalCentavos > 0
+          && rfValor(d.descontoCentavos)
+          && d.descontoCentavos <= d.valorOriginalCentavos
+          && rfValor(d.valorLiquidoCentavos)
+          && d.valorLiquidoCentavos ==
+            d.valorOriginalCentavos - d.descontoCentavos
+          && rfValor(d.valorPagoCentavos)
+          && d.valorPagoCentavos == 0
+          && rfValor(d.saldoCentavos)
+          && d.saldoCentavos == d.valorLiquidoCentavos
+          && d.cancelada == false
+          && d.motivoCancelamento == ""
+          && rfAtualizacao(d);
+      }
+
+      function movimentoReceitaValido(anterior, novo, tipo, id, variacao) {
+        return anterior.cancelada == false
+          && novo.cancelada == false
+          && novo.diff(anterior).affectedKeys().hasOnly([
+            "valorPagoCentavos", "saldoCentavos",
+            "ultimaMovimentacaoId", "ultimaMovimentacaoTipo",
+            "atualizadoEm", "atualizadoPor"
+          ])
+          && rfId(id)
+          && novo.ultimaMovimentacaoId == id
+          && novo.ultimaMovimentacaoTipo == tipo
+          && rfValor(novo.valorPagoCentavos)
+          && rfValor(novo.saldoCentavos)
+          && novo.valorPagoCentavos ==
+            anterior.valorPagoCentavos + variacao
+          && novo.saldoCentavos ==
+            anterior.saldoCentavos - variacao
+          && novo.saldoCentavos ==
+            novo.valorLiquidoCentavos - novo.valorPagoCentavos
+          && rfAtualizacao(novo);
+      }
+
+      function recebimentoVinculado() {
+        let novo = request.resource.data;
+        let id = novo.ultimaMovimentacaoId;
+        let caminho = caminhoRecebimento(id);
+        let pagamento = getAfter(caminho).data;
+
+        return !exists(caminho)
+          && existsAfter(caminho)
+          && pagamento.id == id
+          && pagamento.receitaId == receitaId
+          && rfCriacao(pagamento)
+          && rfValor(pagamento.valorCentavos)
+          && pagamento.valorCentavos > 0
+          && movimentoReceitaValido(
+            resource.data, novo, "pagamento",
+            id, pagamento.valorCentavos
+          );
+      }
+
+      function estornoReceitaVinculado() {
+        let novo = request.resource.data;
+        let id = novo.ultimaMovimentacaoId;
+        let caminho = caminhoEstornoReceita(id);
+        let estorno = getAfter(caminho).data;
+
+        return !exists(caminho)
+          && existsAfter(caminho)
+          && estorno.id == id
+          && estorno.receitaId == receitaId
+          && rfCriacao(estorno)
+          && rfValor(estorno.valorCentavos)
+          && estorno.valorCentavos > 0
+          && movimentoReceitaValido(
+            resource.data, novo, "estorno",
+            id, -estorno.valorCentavos
+          );
+      }
+
+      allow get, list: if superAdmin();
+
+      allow create: if superAdmin()
+        && receitaCadastralValida(null)
+        && rfCriacao(request.resource.data);
+
+      allow update: if superAdmin()
+        && resource.data.cancelada == false
+        && resource.data.valorPagoCentavos == 0
+        && !resource.data.keys().hasAny([
+          "ultimaMovimentacaoId",
+          "ultimaMovimentacaoTipo"
+        ])
+        && receitaCadastralValida(resource.data)
+        && request.resource.data.criadoEm == resource.data.criadoEm
+        && request.resource.data.criadoPor == resource.data.criadoPor;
+
+      // Cancelamento sem exclusao do historico.
+
+      allow update: if superAdmin()
+        && resource.data.cancelada == false
+        && resource.data.valorPagoCentavos == 0
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            "cancelada", "motivoCancelamento",
+            "canceladaEm", "canceladaPor",
+            "atualizadoEm", "atualizadoPor"
+          ])
+        && request.resource.data.cancelada == true
+        && rfObrigatorio(
+          request.resource.data.motivoCancelamento, 2000
+        )
+        && request.resource.data.canceladaEm == request.time
+        && request.resource.data.canceladaPor == request.auth.uid
+        && rfAtualizacao(request.resource.data);
+
+      allow update: if superAdmin()
+        && request.resource.data.ultimaMovimentacaoTipo == "pagamento"
+        && recebimentoVinculado();
+
+      allow update: if superAdmin()
+        && request.resource.data.ultimaMovimentacaoTipo == "estorno"
+        && estornoReceitaVinculado();
+
+      allow delete: if false;
+
+      match /pagamentos/{pagamentoId} {
+
+        function recebimentoValido() {
+          let d = request.resource.data;
+
+          return d.keys().hasOnly([
+            "id", "receitaId", "valorCentavos",
+            "dataPagamento", "formaPagamento",
+            "referencia", "observacoes",
+            "criadoEm", "criadoPor"
+          ])
+          && rfId(pagamentoId)
+          && d.id == pagamentoId
+          && d.receitaId == receitaId
+          && rfValor(d.valorCentavos)
+          && d.valorCentavos > 0
+          && rfData(d.dataPagamento)
+          && d.formaPagamento in [
+            "pix", "boleto", "transferencia",
+            "dinheiro", "cartao", "outros"
+          ]
+          && rfTexto(d.referencia, 200)
+          && rfTexto(d.observacoes, 2000)
+          && rfCriacao(d)
+          && movimentoReceitaValido(
+            get(caminhoReceita()).data,
+            getAfter(caminhoReceita()).data,
+            "pagamento", pagamentoId, d.valorCentavos
+          );
+        }
+
+        allow get, list: if superAdmin();
+
+        allow create: if superAdmin()
+          && recebimentoValido();
+
+        allow update, delete: if false;
+      }
+
+      match /estornos/{estornoId} {
+
+        function estornoValido() {
+          let d = request.resource.data;
+
+          return d.keys().hasOnly([
+            "id", "receitaId", "pagamentoId",
+            "valorCentavos", "justificativa",
+            "criadoEm", "criadoPor"
+          ])
+          && rfId(estornoId)
+          && d.id == estornoId
+          && d.receitaId == receitaId
+          && rfId(d.pagamentoId)
+          && rfValor(d.valorCentavos)
+          && d.valorCentavos > 0
+          && rfObrigatorio(d.justificativa, 2000)
+          && rfCriacao(d);
+        }
+
+        function controleVinculadoReceita() {
+          let d = request.resource.data;
+          let controle = getAfter(
+            caminhoControleReceita(d.pagamentoId)
+          ).data;
+
+          return exists(caminhoRecebimento(d.pagamentoId))
+            && controle.pagamentoId == d.pagamentoId
+            && controle.ultimoEstornoId == estornoId
+            && rfAtualizacao(controle)
+            && controle.totalEstornadoCentavos ==
+              totalEstornadoReceita(d.pagamentoId) + d.valorCentavos
+            && controle.totalEstornadoCentavos <= get(
+              caminhoRecebimento(d.pagamentoId)
+            ).data.valorCentavos;
+        }
+
+        allow get, list: if superAdmin();
+
+        allow create: if superAdmin()
+          && estornoValido()
+          && controleVinculadoReceita()
+          && movimentoReceitaValido(
+            get(caminhoReceita()).data,
+            getAfter(caminhoReceita()).data,
+            "estorno", estornoId,
+            -request.resource.data.valorCentavos
+          );
+
+        allow update, delete: if false;
+      }
+
+      match /controleEstornos/{pagamentoId} {
+
+        function controleReceitaValido() {
+          let d = request.resource.data;
+
+          return d.keys().hasOnly([
+            "pagamentoId", "totalEstornadoCentavos",
+            "ultimoEstornoId", "atualizadoEm", "atualizadoPor"
+          ])
+          && rfId(pagamentoId)
+          && d.pagamentoId == pagamentoId
+          && rfId(d.ultimoEstornoId)
+          && rfValor(d.totalEstornadoCentavos)
+          && d.totalEstornadoCentavos > 0
+          && rfAtualizacao(d);
+        }
+
+        function controleLigadoAoEstorno() {
+          let d = request.resource.data;
+          let caminho = caminhoEstornoReceita(d.ultimoEstornoId);
+          let estorno = getAfter(caminho).data;
+
+          return !exists(caminho)
+            && existsAfter(caminho)
+            && estorno.id == d.ultimoEstornoId
+            && estorno.receitaId == receitaId
+            && estorno.pagamentoId == pagamentoId
+            && rfCriacao(estorno)
+            && rfValor(estorno.valorCentavos)
+            && estorno.valorCentavos > 0
+            && d.totalEstornadoCentavos ==
+              totalEstornadoReceita(pagamentoId)
+              + estorno.valorCentavos
+            && d.totalEstornadoCentavos <= get(
+              caminhoRecebimento(pagamentoId)
+            ).data.valorCentavos
+            && movimentoReceitaValido(
+              get(caminhoReceita()).data,
+              getAfter(caminhoReceita()).data,
+              "estorno", d.ultimoEstornoId,
+              -estorno.valorCentavos
+            );
+        }
+
+        allow get, list: if superAdmin();
+
+        allow create, update: if superAdmin()
+          && controleReceitaValido()
+          && controleLigadoAoEstorno();
+
+        allow delete: if false;
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

@@ -81,3 +81,30 @@ ou valores comerciais na configuracao inicial.
 Alteracoes de metas pelo gerente nao exigem auditoria,
 conforme decisao anterior.
 Estornos e correcoes de vendas exigem justificativa.
+
+
+---
+
+# Registro de encerramento financeiro - 5.63
+
+Atualizado em: 01/12/2026 14:16
+
+## Regras das receitas independentes
+
+- Valor original obrigatoriamente positivo.
+- Desconto entre zero e o valor original.
+- Valor liquido igual ao valor original menos descontos.
+- Saldo igual ao valor liquido menos recebimentos liquidos.
+- Recebimento nao pode superar o saldo disponivel.
+- Estorno nao pode superar o valor disponivel do recebimento.
+- Estornos exigem justificativa.
+- Cancelamentos exigem justificativa.
+- Receita com recebimento liquido positivo nao pode ser cancelada.
+- Receita com historico financeiro nao pode ser editada,
+  mesmo apos estorno integral.
+- Clientes inativos nao podem receber novos vinculos.
+- Vinculos anteriores e nomes historicos sao preservados.
+- Estornos nao realizam devolucoes bancarias automaticamente.
+- Registros cancelados permanecem armazenados.
+- Indicadores excluem registros cancelados.
+- Demonstrativo gerencial nao equivale a balanco contabil.

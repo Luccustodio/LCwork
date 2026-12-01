@@ -91,3 +91,41 @@ Desenvolvimento, homologacao e producao.
 Backups, monitoramento de custos e recuperacao de dados.
 Firebase Storage, Functions e notificacoes conforme necessidade
 e autorizacao de custos.
+
+
+---
+
+# Registro de encerramento financeiro - 5.63
+
+Atualizado em: 01/12/2026 14:16
+
+## Arquitetura das receitas independentes
+
+Colecoes do Firestore central:
+
+- clientesAvulsos/{clienteId}
+- receitas/{receitaId}
+- receitas/{receitaId}/pagamentos/{pagamentoId}
+- receitas/{receitaId}/estornos/{estornoId}
+- receitas/{receitaId}/controleEstornos/{pagamentoId}
+
+As receitas independentes permanecem separadas das cobrancas
+de licencas para evitar duplicidade de faturamento.
+
+O servico financeiroGeral consolida os valores das duas origens.
+
+Os valores monetarios sao armazenados em centavos inteiros.
+As movimentacoes utilizam transacoes do Firestore.
+
+Consultas sob demanda, sem listeners permanentes.
+Paginacao de 25 registros nos cadastros e historicos.
+Seletores limitados temporariamente a 100 cadastros por origem.
+
+Componentes compartilhados de confirmacao:
+
+- components/confirmacao/Confirmacao.tsx
+- components/confirmacao/Confirmacao.css
+- components/confirmacao/useConfirmacao.ts
+
+O componente utiliza dialog HTML personalizado e confirmacao
+assincrona, sem utilizar window.confirm.

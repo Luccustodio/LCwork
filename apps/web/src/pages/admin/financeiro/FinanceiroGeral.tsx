@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import Despesas from "./Despesas";
 import Fornecedores from "./Fornecedores";
+import ClientesAvulsos from "./ClientesAvulsos";
+import ReceitasIndependentes from "./ReceitasIndependentes";
 
 import {
   Wallet,
@@ -49,6 +51,7 @@ const abas = [
   { id: "pagar", titulo: "Contas a pagar", icone: CalendarDays },
   { id: "descontos", titulo: "Descontos", icone: Percent },
   { id: "fornecedores", titulo: "Fornecedores", icone: Building2 },
+  { id: "clientes", titulo: "Clientes avulsos", icone: Building2 },
   { id: "balancos", titulo: "Balanços e relatórios", icone: ChartNoAxesCombined }
 ] as const;
 
@@ -179,8 +182,14 @@ export default function FinanceiroGeral() {
       item.empresaCodigo === empresa
   );
 
+  const receitasIndependentes = (dados?.receitas ?? []).filter(
+    item => empresa === "todas" ||
+      (empresa === "operacional" && item.empresaCodigo === null) ||
+      item.empresaCodigo === empresa
+  );
+
   const indicadores = calcularIndicadoresFinanceiros(
-    cobrancas,
+    [...cobrancas, ...receitasIndependentes],
     despesas
   );
 
@@ -269,7 +278,7 @@ export default function FinanceiroGeral() {
     paginaAtual * 25
   );
 
-  const abaConsulta = !["despesas", "fornecedores", "balancos"].includes(aba);
+  const abaConsulta = !["despesas", "fornecedores", "clientes"].includes(aba);
 
   return (
     <div className="fg-page">
@@ -296,7 +305,7 @@ export default function FinanceiroGeral() {
               setBusca("");
               setPagina(1);
 
-              if (id === "despesas" || id === "fornecedores") {
+              if (id === "despesas" || id === "fornecedores" || id === "clientes") {
                 setDados(null);
               }
             }}
@@ -309,12 +318,70 @@ export default function FinanceiroGeral() {
 
       {aba === "despesas" && <Despesas />}
       {aba === "fornecedores" && <Fornecedores />}
+      {aba === "clientes" && <ClientesAvulsos />}
+
+      {(aba === "receitas" ||
+        aba === "receber" ||
+        aba === "descontos") && (
+        <ReceitasIndependentes
+          key={aba}
+          modo={aba}
+          aoAtualizar={() => setDados(null)}
+        />
+      )}
+
+      {aba === "pagar" && (
+        <section className="fg-painel">
+          <div className="receita-painel-topo">
+            <div>
+              <h3>Gerenciamento de contas a pagar</h3>
+              <p>Cadastre despesas, registre pagamentos e consulte estornos.</p>
+            </div>
+            <div className="receita-acoes">
+              <button
+                className="receita-primario"
+                onClick={() => {
+                  setDados(null);
+                  setAba("despesas");
+                }}
+              >
+                Gerenciar despesas e pagamentos
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {aba === "balancos" && (
-        <section className="fg-painel fg-vazio">
-          <ChartNoAxesCombined size={32} />
-          <h3>Balanços e relatórios</h3>
-          <p>Disponível em uma atualização futura.</p>
+        <section className="fg-painel">
+          <h2>Balanço financeiro gerencial</h2>
+          <p>
+            Consulte o resultado dos títulos com vencimento no período.
+            Este demonstrativo não substitui o balanço contábil.
+          </p>
+
+          {dados && (
+            <div className="receita-indicadores">
+              <div>
+                <small>Faturamento bruto</small>
+                <strong>{formatarMoeda(indicadores.faturamento)}</strong>
+              </div>
+              <div>
+                <small>Descontos concedidos</small>
+                <strong>{formatarMoeda(indicadores.descontos)}</strong>
+              </div>
+              <div>
+                <small>Recebimentos líquidos</small>
+                <strong>{formatarMoeda(indicadores.recebido)}</strong>
+              </div>
+              <div>
+                <small>Resultado dos títulos</small>
+                <strong>{formatarMoeda(
+                  indicadores.resultado
+                )}</strong>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -540,7 +607,7 @@ export default function FinanceiroGeral() {
                             <th>Valor bruto</th>
                             {aba !== "pagar" && <th>Desconto</th>}
                             <th>Pago líquido</th>
-                            <th>Saldo</th>
+                            <th>Saldo pendente</th>
                             {aba === "pagar" && <th>Responsável</th>}
                             <th>Situação</th>
                           </tr>
